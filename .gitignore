@@ -17,6 +17,9 @@ $RECYCLE.BIN/
 log.txt
 npm-debug.log*
 
+/proyecto PAUSA.zip
+/database.zip
+/node_modules
 /.angular
 /.idea
 /.ionic

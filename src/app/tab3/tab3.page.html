@@ -1,17 +1,39 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>
-      Tab 3
-    </ion-title>
+    <ion-title>Pausa / Perspectiva</ion-title>
+    <ion-buttons slot="end"><ion-button aria-label="Sobre estas métricas"><ion-icon name="information-circle-outline"></ion-icon></ion-button></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 3</ion-title>
-    </ion-toolbar>
-  </ion-header>
+  <main class="insights-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">TU PERSPECTIVA</p>
+        <h1>Lo que tus días están contando.</h1>
+        <p class="intro">Observa tus señales de bienestar y estudio con datos de tus propios check-ins.</p>
+      </div>
+      <div class="range-control" role="group" aria-label="Periodo observado">
+        <span>Periodo</span>
+        <div class="range-options">
+          <button type="button" [class.active]="range === 7" (click)="setRange(7)">7 días</button>
+          <button type="button" [class.active]="range === 14" (click)="setRange(14)">14 días</button>
+          <button type="button" [class.active]="range === 30" (click)="setRange(30)">30 días</button>
+        </div>
+      </div>
+    </header>
 
-  <app-explore-container name="Tab 3 page"></app-explore-container>
+    <section class="score-panel" aria-label="Puntaje compuesto de bienestar">
+      <div><span class="meta-label">BIENESTAR DEL PERIODO</span><strong>{{ wellbeingScore === null ? '—' : wellbeingScore + '%' }}</strong></div>
+      <span class="status">{{ isLoading ? 'Actualizando' : isOffline ? 'Copia local' : 'Datos sincronizados' }}</span>
+      <p>Combina energía, sueño y ánimo para darte una lectura rápida. Las gráficas muestran cada señal por separado.</p>
+    </section>
+
+    <section class="charts-grid" aria-label="Gráficas personales">
+      <article class="chart-card"><div #energyChart class="chart-container"></div></article>
+      <article class="chart-card"><div #sleepChart class="chart-container"></div></article>
+      <article class="chart-card"><div #studyChart class="chart-container"></div></article>
+      <article class="chart-card"><div #distributionChart class="chart-container"></div></article>
+    </section>
+  </main>
 </ion-content>

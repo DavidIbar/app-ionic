@@ -1,0 +1,55 @@
+<ion-content [fullscreen]="true">
+  <main class="page">
+    <section class="container" aria-label="Inicio de sesión">
+      <div class="left">
+        <div class="mark">P</div>
+        <p class="eyebrow">BIENESTAR ACADÉMICO</p>
+        <h1 class="login">Pausa</h1>
+        <p class="eula">Un check-in breve para entender tu energía, cuidar tu ritmo y estudiar con más intención.</p>
+      </div>
+
+      <div class="right">
+        <div class="panel-heading">
+          <span>Tu espacio personal</span>
+          <strong>01</strong>
+        </div>
+
+        <form class="form" (ngSubmit)="onSubmit()" #loginForm="ngForm">
+          <label for="email">Correo electrónico</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            [(ngModel)]="email"
+            (focus)="focusField('email')"
+            [disabled]="isSubmitting"
+            required
+          />
+
+          <label for="password">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            [(ngModel)]="password"
+            (focus)="focusField('password')"
+            [disabled]="isSubmitting"
+            required
+          />
+
+          @if (errorMessage) {
+            <p class="error" role="alert">{{ errorMessage }}</p>
+          }
+
+          <input
+            type="submit"
+            id="submit"
+            [value]="isSubmitting ? 'Entrando...' : 'Entrar a Pausa'"
+            (focus)="focusField('submit')"
+            [disabled]="isSubmitting"
+          />
+        </form>
+      </div>
+    </section>
+  </main>
+</ion-content>

@@ -1,17 +1,508 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title>
-      Tab 1
-    </ion-title>
+    <ion-title>Pausa</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="logout()" aria-label="Cerrar sesión">
+        <ion-icon name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 1</ion-title>
-    </ion-toolbar>
-  </ion-header>
 
-  <app-explore-container name="Tab 1 page"></app-explore-container>
+  <div class="container">
+
+    <header class="header">
+      <div class="eyebrow">CHECK-IN DE BIENESTAR</div>
+      <h1 id="title">Un minuto para saber cómo estás.</h1>
+      <p id="description">
+        Registra tu energía antes de estudiar y construye un historial real de tus hábitos.
+      </p>
+      @if (authService.currentUser(); as user) {
+      <div class="welcome">
+        <ion-icon name="person-circle-outline"></ion-icon>
+        <span>Hola, {{ user.name }}. ¿Cómo llegas hoy?</span>
+      </div>
+      }
+    </header>
+
+    <div class="form-wrap">
+
+      <form
+        id="survey-form"
+        #surveyForm="ngForm"
+        (ngSubmit)="submitSurvey()"
+      >
+
+        <!-- NAME / EMAIL -->
+
+        <div class="row">
+
+          <div class="col-md-6">
+
+            <div class="form-group">
+
+              <label
+                id="name-label"
+                for="name"
+              >
+                Tu nombre
+              </label>
+
+              <input
+                type="text"
+                name="name"
+                id="name"
+                placeholder="Escribe tu nombre"
+                class="form-control"
+                [(ngModel)]="survey.name"
+                required
+              >
+
+            </div>
+
+          </div>
+
+
+          <div class="col-md-6">
+
+            <div class="form-group">
+
+              <label
+                id="email-label"
+                for="email"
+              >
+                Correo de tu cuenta
+              </label>
+
+              <input
+                type="email"
+                name="email"
+                id="email"
+                placeholder="correo@ejemplo.com"
+                class="form-control"
+                [(ngModel)]="survey.email"
+                required
+                email
+              >
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- AGE / ROLE -->
+
+        <div class="row">
+
+          <div class="col-md-6">
+
+            <div class="form-group">
+
+              <label
+                id="number-label"
+                for="number"
+              >
+                Edad
+                <small>(opcional)</small>
+              </label>
+
+              <input
+                type="number"
+                name="age"
+                id="number"
+                min="10"
+                max="99"
+                class="form-control"
+                placeholder="Tu edad"
+                [(ngModel)]="survey.age"
+              >
+
+            </div>
+
+          </div>
+
+
+          <div class="col-md-6">
+
+            <div class="form-group">
+
+              <label for="dropdown">
+                ¿Qué haces principalmente?
+              </label>
+
+              <select
+                id="dropdown"
+                name="role"
+                class="form-control"
+                [(ngModel)]="survey.role"
+                required
+              >
+
+                <option
+                  disabled
+                  value=""
+                >
+                  Elige una opción
+                </option>
+
+                <option value="student">
+                  Estudio actualmente
+                </option>
+
+                <option value="job">
+                  Trabajo actualmente
+                </option>
+
+                <option value="learner">
+                  Estudio y trabajo
+                </option>
+
+                <option value="preferNo">
+                  Prefiero no decirlo
+                </option>
+
+                <option value="other">
+                  Otro
+                </option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- RECOMMENDATION -->
+
+        <div class="row">
+
+          <div class="col-md-6">
+
+            <div class="form-group">
+
+              <label for="customRadioInline1">
+                ¿Cómo está tu energía hoy?
+              </label>
+
+              <div class="custom-control">
+
+                <input
+                  type="radio"
+                  id="customRadioInline1"
+                  value="high"
+                  name="energy"
+                  [(ngModel)]="survey.energy"
+                  required
+                >
+
+                <label
+                  for="customRadioInline1"
+                >
+                  Alta
+                </label>
+
+              </div>
+
+
+              <div class="custom-control">
+
+                <input
+                  type="radio"
+                  id="customRadioInline2"
+                  value="medium"
+                  name="energy"
+                  [(ngModel)]="survey.energy"
+                >
+
+                <label
+                  for="customRadioInline2"
+                >
+                  Media
+                </label>
+
+              </div>
+
+
+              <div class="custom-control">
+
+                <input
+                  type="radio"
+                  id="customRadioInline3"
+                  value="low"
+                  name="energy"
+                  [(ngModel)]="survey.energy"
+                >
+
+                <label
+                  for="customRadioInline3"
+                >
+                  Baja
+                </label>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- USEFUL -->
+
+          <div class="col-md-6">
+
+            <div class="form-group">
+
+              <label for="yes">
+                ¿Dormiste lo suficiente?
+              </label>
+
+              <div class="custom-control">
+
+                <input
+                  type="radio"
+                  id="yes"
+                  name="slept_well"
+                  [value]="true"
+                  [(ngModel)]="survey.slept_well"
+                  required
+                >
+
+                <label for="yes">
+                  Sí, descansé bien
+                </label>
+
+              </div>
+
+
+              <div class="custom-control">
+
+                <input
+                  type="radio"
+                  id="no"
+                  name="slept_well"
+                  [value]="false"
+                  [(ngModel)]="survey.slept_well"
+                >
+
+                <label for="no">
+                  No, necesito recuperar
+                </label>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- DAILY SIGNALS -->
+
+        <div class="row">
+          <div class="col-md-6"><div class="form-group">
+            <label for="mood">Ánimo (1 = bajo, 5 = muy bien)</label>
+            <input id="mood" name="mood" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.mood" required>
+          </div></div>
+          <div class="col-md-6"><div class="form-group">
+            <label for="stress">Carga o estrés (1 = bajo, 5 = alto)</label>
+            <input id="stress" name="stress_level" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.stress_level" required>
+          </div></div>
+          <div class="col-md-6"><div class="form-group">
+            <label for="movement">Movimiento de hoy (minutos)</label>
+            <input id="movement" name="movement_minutes" type="number" min="0" max="600" class="form-control" [(ngModel)]="survey.movement_minutes" required>
+          </div></div>
+          <div class="col-md-6"><div class="form-group">
+            <label for="focus">Enfoque esperado (1 = bajo, 5 = alto)</label>
+            <input id="focus" name="focus_level" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.focus_level" required>
+          </div></div>
+          <div class="col-md-6"><div class="form-group">
+            <label for="study-performance">Rendimiento después de estudiar <small>(opcional, 1 a 5)</small></label>
+            <input id="study-performance" name="study_performance" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.study_performance">
+          </div></div>
+        </div>
+
+        <!-- COMMENT -->
+
+        <div class="row">
+
+          <div class="col-md-12">
+
+            <div class="form-group">
+
+              <label for="comments">
+                ¿Qué necesitas para sentirte mejor?
+              </label>
+
+              <textarea
+                id="comments"
+                class="form-control"
+                name="note"
+                placeholder="Escribe una idea, una meta o cómo te sientes..."
+                [(ngModel)]="survey.note"
+              ></textarea>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- SUBMIT -->
+
+        <div class="row">
+
+          <div class="col-md-4">
+
+            <button
+              type="submit"
+              id="submit"
+              class="btn btn-primary btn-block"
+              [disabled]="surveyForm.invalid || isSubmitting"
+            >
+
+              {{
+                isSubmitting
+                  ? 'Guardando...'
+                  : 'Guardar mi check-in'
+              }}
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </form>
+
+    </div>
+
+
+    <!--
+    |--------------------------------------------------------------------------
+    | LISTA DE ENCUESTAS
+    |--------------------------------------------------------------------------
+    -->
+
+    <div class="surveys-container">
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">TU HISTORIAL</div>
+          <h2>Pequeños datos, mejores decisiones.</h2>
+        </div>
+        <span class="count">{{ surveys.length }} registros</span>
+      </div>
+
+      <div
+        class="survey-item"
+      >
+        @for (item of surveys; track item.id) {
+
+        <div>
+
+          <strong>{{ item.created_at | date:'dd/MM/yyyy' }}</strong>
+
+          <p>
+            Ánimo {{ item.mood }}/5 · Estrés {{ item.stress_level }}/5 · Movimiento {{ item.movement_minutes }} min
+          </p>
+
+          <p>
+            Energía {{ item.energy }} · Sueño: {{ item.slept_well ? 'sí' : 'no' }} · Enfoque {{ item.focus_level }}/5
+          </p>
+
+          <p>
+            {{ item.note }}
+          </p>
+
+        </div>
+
+        }
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!--
+  |--------------------------------------------------------------------------
+  | MODAL
+  |--------------------------------------------------------------------------
+  -->
+
+  <ion-modal
+    [isOpen]="isModalOpen"
+    (didDismiss)="closeModal()"
+  >
+
+    <ng-template>
+
+      <ion-header>
+
+        <ion-toolbar>
+
+          <ion-title>
+            {{ modalTitle }}
+          </ion-title>
+
+          <ion-buttons slot="end">
+
+            <ion-button
+              (click)="closeModal()"
+            >
+
+              <ion-icon
+                name="close-outline"
+              ></ion-icon>
+
+            </ion-button>
+
+          </ion-buttons>
+
+        </ion-toolbar>
+
+      </ion-header>
+
+
+      <ion-content class="ion-padding modal-content">
+
+        <div
+          class="modal-icon"
+          [class.success]="modalType === 'success'"
+          [class.error]="modalType === 'error'"
+        >
+
+          {{ modalType === 'success' ? '✓' : '!' }}
+
+        </div>
+
+        <h2>
+          {{ modalTitle }}
+        </h2>
+
+        <p>
+          {{ modalMessage }}
+        </p>
+
+        <ion-button
+          expand="block"
+          (click)="closeModal()"
+        >
+          Aceptar
+        </ion-button>
+
+      </ion-content>
+
+    </ng-template>
+
+  </ion-modal>
+
 </ion-content>

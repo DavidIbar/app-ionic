@@ -1,0 +1,49 @@
+import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { IonContent } from '@ionic/angular';
+import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+
+@Component({
+  selector: 'app-login',
+  templateUrl: 'login.page.html',
+  styleUrls: ['login.page.scss'],
+  imports: [IonContent, FormsModule],
+})
+export class LoginPage {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  public email = '';
+  public password = '';
+  public isSubmitting = false;
+  public errorMessage = '';
+
+  focusField(field: 'email' | 'password' | 'submit'): void {
+    void field;
+  }
+
+  async onSubmit(): Promise<void> {
+    if (this.isSubmitting) {
+      return;
+    }
+
+    this.errorMessage = '';
+
+    if (!this.email || !this.password) {
+      this.errorMessage = 'Ingresa tu correo y contraseña.';
+      return;
+    }
+
+    this.isSubmitting = true;
+
+    try {
+      await this.authService.login(this.email, this.password);
+      await this.router.navigateByUrl('/tabs/tab1', { replaceUrl: true });
+    } catch (error) {
+      this.errorMessage = error instanceof Error ? error.message : 'No se pudo iniciar sesión.';
+    } finally {
+      this.isSubmitting = false;
+    }
+  }
+}

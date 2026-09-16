@@ -1,39 +1,326 @@
-# Build Your First Ionic App: Photo Gallery (Ionic Angular and Capacitor)
+# Aplicación móvil Ionic
 
-Get started with Ionic by building a photo gallery app that runs on iOS, Android, and the web - with just one codebase. This is the complete project referenced in the ["Your First App: Angular" guide](https://ionicframework.com/docs/angular/your-first-app). Follow along to create a complete CRUD (create-read-update-delete) experience.
+Base general para el desarrollo de una aplicación móvil multiplataforma. El proyecto combina una interfaz construida con Angular e Ionic, ejecución nativa mediante Capacitor y un backend sencillo en PHP conectado a MySQL.
 
-Powered by [Ionic Angular](https://ionicframework.com/docs/angular/overview) (web app) and [Capacitor](https://capacitor.ionicframework.com) (native app runtime).
+## Objetivo de la aplicación
 
-## How It Works
+Construir una aplicación móvil que permita a los usuarios autenticarse y acceder a las funcionalidades principales de la aplicación desde Android, iOS o navegador, manteniendo una sola base de código.
 
-After the user navigates to Tab 2 (Photos), they can tap/click on the camera button to open up the device's camera. After taking or selecting a photo, it's stored permanently into the device's filesystem. When the user reopens the app at a later time, the photo images are loaded from the filesystem and displayed again in the gallery. The user can tap on a photo to be presented with the option to remove the photo.
+En esta base se implementan:
 
-## Feature Overview
-* App framework: [Angular](https://angular.io)
-* UI components: [Ionic Framework](https://ionicframework.com/docs/components)
-  * Camera button: [Floating Action Button (FAB)](https://ionicframework.com/docs/api/fab)
-  * Photo Gallery display: [Grid](https://ionicframework.com/docs/api/grid)
-  * Delete Photo dialog: [Action Sheet](https://ionicframework.com/docs/api/action-sheet) 
-* Native runtime: [Capacitor](https://capacitor.ionicframework.com)
-  * Taking photos: [Camera API](https://capacitor.ionicframework.com/docs/apis/camera)
-  * Writing photo to the filesystem: [Filesystem API](https://capacitor.ionicframework.com/docs/apis/filesystem)
-  * Storing photo gallery metadata: [Preferences API](https://capacitor.ionicframework.com/docs/apis/preferences)
+- Pantalla de inicio de sesión con correo y contraseña.
+- Validación de credenciales contra un backend PHP.
+- Consulta de usuarios activos almacenados en MySQL.
+- Persistencia local de la sesión mediante Capacitor Preferences.
+- Rutas protegidas para el contenido principal de la aplicación.
+- Galería inicial de fotografías usando la cámara y el almacenamiento del dispositivo.
+- Check-in diario de bienestar relacionado con el usuario autenticado.
+- Historial personal de energía, sueño, ánimo, estrés, movimiento, enfoque y estudio.
+- Perspectiva con gráficas de los últimos 7, 14 o 30 días.
 
-## Project Structure
-* Tab2 (Photos) (`src/app/tab2/`): Photo Gallery UI and basic logic.
-* PhotoService (`src/app/services/photo.service.ts`): Logic encapsulating Capacitor APIs, including Camera, Filesystem, and Preferences.
+La galería y las pestañas actuales sirven como punto de partida para incorporar los módulos propios del proyecto.
 
-## How to Run
+## Tecnologías
 
-> [!TIP]
-> It's highly recommended to follow along with the [tutorial guide](https://ionicframework.com/docs/angular/your-first-app), which goes into more depth, but this is the fastest way to run the app.
+- [Angular 22](https://angular.dev/)
+- [Ionic 9](https://ionicframework.com/)
+- [Capacitor 8](https://capacitorjs.com/)
+- TypeScript
+- PHP 8 o superior con PDO
+- MySQL 8 o compatible
+- Axios para las peticiones HTTP
 
-> [!IMPORTANT]
-> Requires Node `^22.22.3 || ^24.15.0 || >=26.0.0` (Angular 22).
+## Arquitectura general
 
-1) Install the Ionic CLI (if you haven't already): `npm install -g @ionic/cli`
-2) Clone the repository: `git clone https://github.com/ionic-team/tutorial-photo-gallery-angular`
-3) Navigate to the project directory: `cd tutorial-photo-gallery-angular`
-4) Install the project dependencies: `npm install`
-5) Run the app in your browser: `ionic serve`
-6) Run the app on iOS or Android: Follow the [Capacitor Workflow](https://capacitorjs.com/docs/basics/workflow) guide for instructions on building and running the app on a native platform.
+```text
+Aplicación Ionic/Angular
+        |
+        | POST /login.php
+        v
+Backend PHP + PDO
+        |
+        v
+Base de datos MySQL: ionic_app
+```
+
+El flujo de datos del módulo de bienestar es:
+
+```text
+Tab 1: usuario completa el check-in
+  |
+  | axios POST /save_checkin.php
+  v
+PHP valida usuario y escalas, inicia una transacción
+  |
+  +--> wellness_checkins
+  |
+  +--> study_performance (si se indicó rendimiento)
+
+Tab 3: muestra primero Preferences, si existe
+  |
+  | axios GET /checkin_history.php?user_id=...
+  v
+PHP devuelve el historial del usuario
+  |
+  +--> actualiza la caché local
+  +--> dibuja las gráficas personales
+```
+
+El frontend se encuentra en `src/`. El backend y el script de creación de la base de datos se encuentran en `database/`:
+
+- `database/login.php`: endpoint HTTP para iniciar sesión.
+- `database/save_checkin.php`: guarda un check-in y, opcionalmente, el rendimiento de estudio.
+- `database/checkin_history.php`: devuelve el historial de un usuario con filtros de fecha.
+- `database/login.sql`: crea la base de datos, la tabla `users` y un usuario de prueba.
+- `src/app/services/auth.service.ts`: consume el endpoint y conserva la sesión local.
+- `src/app/services/wellness.service.ts`: consume los endpoints de bienestar y gestiona la caché local.
+- `src/app/guards/auth.guard.ts`: controla el acceso a las rutas autenticadas.
+- `src/app/login/`: pantalla de inicio de sesión.
+- `src/app/tab1/`: formulario del check-in diario.
+- `src/app/tab2/`: galería de fotografías.
+- `src/app/tab3/`: vista Perspectiva con las métricas personales.
+
+## Base de datos MySQL
+
+La base de datos se llama `ionic_app` y contiene la tabla `users` con los siguientes campos:
+
+| Campo | Descripción |
+| --- | --- |
+| `id` | Identificador único autoincremental. |
+| `name` | Nombre del usuario. |
+| `email` | Correo único usado para iniciar sesión. |
+| `password_hash` | Contraseña almacenada como hash seguro. |
+| `is_active` | Indica si el usuario puede iniciar sesión. |
+| `created_at` | Fecha de creación. |
+| `updated_at` | Fecha de última actualización. |
+
+El mismo script crea las tablas del módulo de bienestar.
+
+### `wellness_checkins`
+
+Guarda un registro diario asociado a `users.id`:
+
+| Campo | Descripción |
+| --- | --- |
+| `id` | Identificador del check-in. |
+| `user_id` | Usuario propietario del registro. |
+| `name`, `email` | Datos copiados del usuario al momento del registro. |
+| `age`, `role` | Edad opcional y ocupación principal. |
+| `energy` | `high`, `medium` o `low`. |
+| `slept_well` | `1` si durmió bien, `0` en caso contrario. |
+| `mood` | Ánimo de 1 a 5. |
+| `stress_level` | Carga o estrés de 1 a 5. |
+| `movement_minutes` | Minutos aproximados de movimiento. |
+| `focus_level` | Enfoque esperado de 1 a 5. |
+| `note` | Nota libre opcional. |
+| `created_at` | Fecha y hora de registro. |
+
+### `study_performance`
+
+Separa el rendimiento de estudio del bienestar general. Es opcional y se relaciona con el check-in mediante `checkin_id`.
+
+| Campo | Descripción |
+| --- | --- |
+| `id` | Identificador del rendimiento. |
+| `checkin_id` | Check-in al que pertenece. |
+| `user_id` | Usuario propietario. |
+| `score` | Rendimiento de 1 a 5. |
+| `recorded_at` | Fecha y hora del registro. |
+
+### Crear la base de datos
+
+1. Inicia MySQL mediante XAMPP, Laragon, Docker o tu instalación local.
+2. Ejecuta el archivo `database/login.sql` desde phpMyAdmin o desde la consola:
+
+```bash
+mysql -u root -p < database/login.sql
+```
+
+3. Si tu instalación usa otros datos de conexión, actualiza las constantes de conexión en `database/login.php`, `database/save_checkin.php` y `database/checkin_history.php`.
+
+El script incluye un usuario de prueba:
+
+```text
+Correo: usuario@ejemplo.com
+Contraseña: Cambiar123!
+```
+
+Estas credenciales son únicamente para desarrollo. Antes de publicar la aplicación, cambia la contraseña y no dejes credenciales de prueba en producción.
+
+## Configurar el backend PHP
+
+Coloca la carpeta `database/` dentro del directorio público de tu servidor PHP. Con Apache en XAMPP, una configuración posible es:
+
+```text
+C:\xampp\htdocs\ionic_api\login.php
+```
+
+La URL debe coincidir con la constante `LOGIN_URL` de `src/app/services/auth.service.ts`:
+
+```typescript
+const LOGIN_URL = 'http://localhost/ionic_api/login.php';
+```
+
+También deben estar disponibles estas URLs, definidas en `src/app/services/wellness.service.ts`:
+
+```typescript
+const SAVE_URL = 'http://localhost/ionic_api/save_checkin.php';
+const HISTORY_URL = 'http://localhost/ionic_api/checkin_history.php';
+```
+
+Por tanto, la carpeta pública debe contener como mínimo:
+
+```text
+C:\xampp\htdocs\ionic_api\
+├── login.php
+├── save_checkin.php
+└── checkin_history.php
+```
+
+Para probar desde un dispositivo físico, `localhost` debe reemplazarse por la dirección IP local del equipo donde corre Apache. El dispositivo y el equipo deben estar conectados a la misma red.
+
+El endpoint acepta una petición `POST` con este cuerpo JSON:
+
+```json
+{
+  "email": "usuario@ejemplo.com",
+  "password": "Cambiar123!"
+}
+```
+
+Una respuesta exitosa tiene esta forma:
+
+```json
+{
+  "ok": true,
+  "message": "Inicio de sesión correcto.",
+  "user": {
+    "id": 1,
+    "name": "Usuario de prueba",
+    "email": "usuario@ejemplo.com"
+  }
+}
+```
+
+### Guardar un check-in
+
+`save_checkin.php` recibe `POST` con JSON. El `user_id` procede de la sesión restaurada en Angular; el backend lo comprueba junto con el correo antes de insertar.
+
+```json
+{
+  "user_id": 1,
+  "email": "usuario@ejemplo.com",
+  "age": 20,
+  "role": "student",
+  "energy": "high",
+  "slept_well": true,
+  "mood": 4,
+  "stress_level": 2,
+  "movement_minutes": 30,
+  "focus_level": 4,
+  "note": "Me siento listo para estudiar.",
+  "study_performance": 4
+}
+```
+
+`study_performance` puede ser `null` u omitirse. Las escalas de ánimo, estrés, enfoque y rendimiento aceptan valores de 1 a 5.
+
+Respuesta exitosa:
+
+```json
+{
+  "ok": true,
+  "message": "Check-in guardado.",
+  "id": 12
+}
+```
+
+### Leer el historial
+
+`checkin_history.php` recibe `GET` con `user_id` y filtros opcionales `from` y `to` en formato `YYYY-MM-DD`:
+
+```text
+GET /checkin_history.php?user_id=1&from=2026-09-01&to=2026-09-15
+```
+
+Devuelve un arreglo `history` ordenado por fecha ascendente. Cada elemento incluye `study_performance` como número o `null`.
+
+## Flujo dentro de Angular
+
+### 1. Inicio de sesión
+
+1. `LoginPage` llama a `AuthService.login()`.
+2. `AuthService` envía correo y contraseña a `login.php`.
+3. PHP busca el usuario activo y verifica `password_hash` con `password_verify()`.
+4. Angular guarda `{ id, name, email }` en `currentUser` y en Capacitor Preferences.
+5. El guard impide entrar a las pestañas si no existe una sesión.
+
+### 2. Tab 1: check-in diario
+
+1. Tab 1 restaura la sesión y toma el `id`, nombre y correo del usuario.
+2. El formulario permite registrar energía, sueño, ánimo, estrés, movimiento y enfoque.
+3. El rendimiento de estudio es opcional porque puede registrarse después de una sesión.
+4. `WellnessService.createCheckin()` envía el objeto con axios.
+5. PHP valida los valores, verifica que el usuario exista y ejecuta una transacción.
+6. Se inserta el bienestar y, si corresponde, el rendimiento.
+
+### 3. Tab 3: Perspectiva
+
+1. Tab 3 intenta mostrar inmediatamente la última copia guardada en Preferences.
+2. Solicita al servidor el rango activo, inicialmente 14 días.
+3. Cuando llega la respuesta, reemplaza la copia local y actualiza la caché.
+4. Si falla la red, conserva los datos locales disponibles y muestra el estado `Copia local`.
+5. El selector permite cambiar a 7, 14 o 30 días.
+
+Las vistas representan:
+
+- **Energía diaria:** convierte alta, media y baja a valores 5, 3 y 1.
+- **Sueño y energía:** compara energía con un indicador de sueño de 1 o 3.
+- **Rendimiento de estudio:** usa únicamente los registros opcionales de estudio.
+- **Distribución de energía:** cuenta días con energía alta, media y baja.
+- **Bienestar del periodo:** promedia energía, sueño y ánimo y lo expresa como porcentaje.
+
+El servidor es la fuente de verdad. Preferences solo permite pintar una copia reciente mientras carga la respuesta o cuando el dispositivo no tiene conexión.
+
+## Instalación y ejecución
+
+Requisitos: Node.js compatible con Angular 22 (`^22.22.3`, `^24.15.0` o `>=26.0.0`) y npm.
+
+```bash
+npm install
+npm start
+```
+
+La aplicación quedará disponible normalmente en `http://localhost:4200`.
+
+Comandos útiles:
+
+```bash
+npm run build    # Genera la compilación de producción
+npm test         # Ejecuta las pruebas unitarias
+npm run lint     # Ejecuta ESLint
+```
+
+## Ejecución en Android o iOS
+
+Después de compilar la aplicación web, sincroniza Capacitor y abre el proyecto nativo:
+
+```bash
+npm run build
+npx cap sync
+npx cap open android
+```
+
+Para iOS, usa `npx cap open ios` en macOS con Xcode instalado.
+
+## Próximos módulos
+
+Esta base queda preparada para agregar los módulos funcionales del proyecto, por ejemplo:
+
+- Perfil y administración de usuarios.
+- Registro y recuperación de contraseña.
+- Integración de nuevos servicios PHP y endpoints.
+- Persistencia de fotografías y otros datos asociados al usuario.
+- Notificaciones y funcionalidades específicas de Android/iOS.
+
+Cada nuevo módulo debe mantener separadas la vista Ionic, la lógica de servicios y la comunicación con el backend.
