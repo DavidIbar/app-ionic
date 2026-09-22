@@ -101,6 +101,8 @@ export class Tab1Page implements OnInit {
 
   public surveys: Checkin[] = [];
 
+  public editingId: number | null = null;
+
   /*
   |--------------------------------------------------------------------------
   | MODAL
@@ -169,8 +171,19 @@ export class Tab1Page implements OnInit {
     this.isSubmitting = true;
 
     try {
+      if (this.editingId !== null) {
+        const updatedCheckin = await this.wellnessService.updateCheckin({ ...this.survey, id: this.editingId });
+        this.surveys = this.surveys.map((survey) => survey.id === this.editingId ? updatedCheckin : survey);
+        this.showSuccess('Encuesta actualizada', 'Los cambios se guardaron correctamente.');
+        this.cancelEdit();
+        return;
+      }
 
       const id = await this.wellnessService.createCheckin(this.survey);
+      const savedSurvey = await this.wellnessService.getCheckinById(id);
+      if (savedSurvey) {
+        this.surveys = [savedSurvey, ...this.surveys.filter((survey) => survey.id !== id)];
+      }
 
       this.showSuccess(
         'Encuesta enviada',
@@ -187,7 +200,7 @@ export class Tab1Page implements OnInit {
       | Recargar encuestas
       */
 
-      await this.loadSurveys();
+      void this.loadSurveys();
 
     } catch (error) {
 
@@ -202,6 +215,31 @@ export class Tab1Page implements OnInit {
     }
   }
 
+  editSurvey(survey: Checkin): void {
+    if (survey.id === undefined) return;
+    this.editingId = survey.id;
+    this.survey = { ...survey };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async deleteSurvey(survey: Checkin): Promise<void> {
+    if (survey.id === undefined || !window.confirm('¿Quieres eliminar este check-in?')) return;
+
+    try {
+      await this.wellnessService.deleteCheckin(survey.id);
+      this.surveys = this.surveys.filter((item) => item.id !== survey.id);
+      if (this.editingId === survey.id) this.cancelEdit();
+      this.showSuccess('Encuesta eliminada', 'El registro se eliminó correctamente.');
+    } catch (error) {
+      this.showError('Error al eliminar', this.getErrorMessage(error));
+    }
+  }
+
+  cancelEdit(): void {
+    this.editingId = null;
+    this.resetForm();
+  }
+
   /*
   |--------------------------------------------------------------------------
   | OBTENER ENCUESTAS
@@ -214,7 +252,22 @@ export class Tab1Page implements OnInit {
 
       const user = this.authService.currentUser();
       if (user) {
-        this.surveys = await this.wellnessService.getHistory(user.id);
+        const localSurveys = (await this.wellnessService.getAllCheckins())
+          .filter((survey) => Number(survey.user_id) === Number(user.id));
+        this.surveys = localSurveys;
+
+        try {
+          const remoteSurveys = await this.wellnessService.getHistory(user.id);
+          const surveysById = new Map<number, Checkin>();
+
+          [...remoteSurveys, ...localSurveys].forEach((survey) => {
+            if (survey.id !== undefined) surveysById.set(survey.id, survey);
+          });
+          this.surveys = Array.from(surveysById.values());
+        } catch {
+          this.surveys = (await this.wellnessService.getAllCheckins())
+            .filter((survey) => Number(survey.user_id) === Number(user.id));
+        }
       }
 
     } catch (error) {

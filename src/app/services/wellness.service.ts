@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
+import { Storage } from '@ionic/storage-angular';
 import axios, { AxiosError } from 'axios';
 import { Preferences } from '@capacitor/preferences';
 
-const SAVE_URL = 'http://localhost/ionic_api/save_checkin.php';
 const HISTORY_URL = 'http://localhost/ionic_api/checkin_history.php';
 const CACHE_PREFIX = 'wellness_history_';
 
@@ -35,21 +35,58 @@ interface ApiResponse {
 
 @Injectable({ providedIn: 'root' })
 export class WellnessService {
+  private readonly storageReady: Promise<Storage>;
+
+  constructor(private readonly storage: Storage) {
+    this.storageReady = this.storage.create();
+  }
+
   async createCheckin(checkin: Checkin): Promise<number> {
-    try {
-      const response = await axios.post<ApiResponse>(SAVE_URL, checkin, {
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (!response.data.ok) throw new Error(response.data.message || 'No se pudo guardar el check-in.');
-      return response.data.id ?? 0;
-    } catch (error) {
-      throw new Error(this.extractErrorMessage(error));
-    }
+    const localId = Date.now();
+    const storage = await this.storageReady;
+    await storage.set(String(localId), { ...checkin, id: localId, created_at: new Date().toISOString() });
+    return localId;
+  }
+
+  async getAllCheckins(): Promise<Checkin[]> {
+    const storage = await this.storageReady;
+    const keys = await storage.keys();
+    const checkinKeys = keys.filter((key) => /^\d+$/.test(key));
+    const checkins = await Promise.all(
+      checkinKeys.map((key) => storage.get(key) as Promise<Checkin | null>),
+    );
+
+    return checkins.filter((checkin): checkin is Checkin => checkin !== null);
+  }
+
+  async getCheckinById(id: number): Promise<Checkin | null> {
+    const storage = await this.storageReady;
+    return storage.get(String(id)) as Promise<Checkin | null>;
+  }
+
+  async updateCheckin(checkin: Checkin): Promise<Checkin> {
+    if (checkin.id === undefined) throw new Error('El check-in necesita un id para actualizarse.');
+
+    const storage = await this.storageReady;
+    const existingCheckin = await this.getCheckinById(checkin.id);
+    if (!existingCheckin) throw new Error('No se encontró el check-in que se quiere actualizar.');
+
+    const updatedCheckin = { ...existingCheckin, ...checkin, id: checkin.id };
+    await storage.set(String(checkin.id), updatedCheckin);
+    return updatedCheckin;
+  }
+
+  async deleteCheckin(id: number): Promise<void> {
+    const storage = await this.storageReady;
+    await storage.remove(String(id));
   }
 
   async getHistory(userId: number, from?: string, to?: string): Promise<Checkin[]> {
     try {
-      const response = await axios.get<ApiResponse>(HISTORY_URL, { params: { user_id: userId, from, to } });
+      const response = await axios.get<ApiResponse>(HISTORY_URL, {
+        params: { user_id: userId, from, to },
+        timeout: 2000,
+      });
       if (!response.data.ok) throw new Error(response.data.message || 'No se pudo cargar el historial.');
       const history = response.data.history ?? [];
       await this.saveCachedHistory(userId, history);
