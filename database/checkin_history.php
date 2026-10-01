@@ -9,7 +9,7 @@ header('Access-Control-Allow-Methods: GET, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') { respond(405, ['ok' => false, 'message' => 'Método no permitido.']); }
 
-const DB_DSN = 'mysql:host=127.0.0.1;dbname=ionic_app;charset=utf8mb4';
+const DB_DSN = 'mysql:host=127.0.0.1;port=3304;dbname=ionic_app;charset=utf8mb4';
 const DB_USER = 'root';
 const DB_PASSWORD = '';
 

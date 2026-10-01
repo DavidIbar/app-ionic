@@ -39,7 +39,7 @@ export class Tab3Page implements AfterViewInit, OnDestroy {
     this.renderCharts();
     try {
       this.history = await this.wellnessService.getHistory(user.id, this.dateFromRange());
-      this.isOffline = false;
+      this.isOffline = this.wellnessService.isUsingCachedHistory();
       this.renderCharts();
     } catch {
       this.isOffline = this.history.length > 0;
@@ -56,6 +56,7 @@ export class Tab3Page implements AfterViewInit, OnDestroy {
     if (!user) return;
     try {
       this.history = await this.wellnessService.getHistory(user.id, this.dateFromRange());
+      this.isOffline = this.wellnessService.isUsingCachedHistory();
       this.renderCharts();
     } catch { this.isOffline = true; }
   }

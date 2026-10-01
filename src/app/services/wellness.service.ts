@@ -1,9 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
 import axios, { AxiosError } from 'axios';
 import { Preferences } from '@capacitor/preferences';
+import { ApiConfigService } from './api-config.service';
 
-const HISTORY_URL = 'http://localhost/ionic_api/checkin_history.php';
 const CACHE_PREFIX = 'wellness_history_';
 
 export type Energy = 'high' | 'medium' | 'low';
@@ -36,9 +36,16 @@ interface ApiResponse {
 @Injectable({ providedIn: 'root' })
 export class WellnessService {
   private readonly storageReady: Promise<Storage>;
+  readonly isOnline = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
+  readonly isUsingCachedHistory = signal(false);
 
-  constructor(private readonly storage: Storage) {
+
+  constructor(private readonly storage: Storage, private readonly apiConfig: ApiConfigService) {
     this.storageReady = this.storage.create();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.handleOnline);
+      window.addEventListener('offline', this.handleOffline);
+    }
   }
 
   async createCheckin(checkin: Checkin): Promise<number> {
@@ -82,33 +89,56 @@ export class WellnessService {
   }
 
   async getHistory(userId: number, from?: string, to?: string): Promise<Checkin[]> {
+    if (!this.isOnline()) {
+      const cachedHistory = await this.readCachedHistory(userId);
+      if (cachedHistory !== null) {
+        this.isUsingCachedHistory.set(true);
+        return cachedHistory;
+      }
+      throw new Error('No hay conexión a Internet y no existe historial local.');
+    }
+
     try {
-      const response = await axios.get<ApiResponse>(HISTORY_URL, {
+      await this.apiConfig.initialize();
+      const response = await axios.get<ApiResponse>(this.apiConfig.endpoint('checkin_history.php'), {
         params: { user_id: userId, from, to },
         timeout: 2000,
       });
       if (!response.data.ok) throw new Error(response.data.message || 'No se pudo cargar el historial.');
       const history = response.data.history ?? [];
       await this.saveCachedHistory(userId, history);
+      this.isUsingCachedHistory.set(false);
       return history;
     } catch (error) {
+      const cachedHistory = await this.readCachedHistory(userId);
+      if (cachedHistory !== null) {
+        this.isUsingCachedHistory.set(true);
+        return cachedHistory;
+      }
       throw new Error(this.extractErrorMessage(error));
     }
   }
 
   async getCachedHistory(userId: number): Promise<Checkin[]> {
-    const result = await Preferences.get({ key: `${CACHE_PREFIX}${userId}` });
-    if (!result.value) return [];
-    try {
-      return JSON.parse(result.value) as Checkin[];
-    } catch {
-      return [];
-    }
+    return (await this.readCachedHistory(userId)) ?? [];
   }
 
   private async saveCachedHistory(userId: number, history: Checkin[]): Promise<void> {
     await Preferences.set({ key: `${CACHE_PREFIX}${userId}`, value: JSON.stringify(history.slice(-30)) });
   }
+
+  private async readCachedHistory(userId: number): Promise<Checkin[] | null> {
+    const result = await Preferences.get({ key: `${CACHE_PREFIX}${userId}` });
+    if (result.value === null) return null;
+    try {
+      return JSON.parse(result.value) as Checkin[];
+    } catch {
+      return null;
+    }
+  }
+
+  private readonly handleOnline = (): void => this.isOnline.set(true);
+  private readonly handleOffline = (): void => this.isOnline.set(false);
 
   private extractErrorMessage(error: unknown): string {
     if (axios.isAxiosError(error)) {

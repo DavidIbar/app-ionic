@@ -17,6 +17,8 @@ En esta base se implementan:
 - Check-in diario de bienestar relacionado con el usuario autenticado.
 - Historial personal de energía, sueño, ánimo, estrés, movimiento, enfoque y estudio.
 - Perspectiva con gráficas de los últimos 7, 14 o 30 días.
+- CRUD local de check-ins mediante Ionic Storage.
+- Historial visual organizado en tarjetas de tres columnas, con acciones para editar y eliminar.
 
 La galería y las pestañas actuales sirven como punto de partida para incorporar los módulos propios del proyecto.
 
@@ -25,6 +27,7 @@ La galería y las pestañas actuales sirven como punto de partida para incorpora
 - [Angular 22](https://angular.dev/)
 - [Ionic 9](https://ionicframework.com/)
 - [Capacitor 8](https://capacitorjs.com/)
+- `@ionic/storage-angular` para persistencia local de los check-ins.
 - TypeScript
 - PHP 8 o superior con PDO
 - MySQL 8 o compatible
@@ -48,13 +51,13 @@ El flujo de datos del módulo de bienestar es:
 ```text
 Tab 1: usuario completa el check-in
   |
-  | axios POST /save_checkin.php
+  | WellnessService.createCheckin()
   v
-PHP valida usuario y escalas, inicia una transacción
+Ionic Storage guarda el registro inmediatamente con un id numérico
   |
-  +--> wellness_checkins
+  +--> El historial se actualiza sin esperar a la red
   |
-  +--> study_performance (si se indicó rendimiento)
+  +--> Editar y eliminar trabajan sobre el registro local
 
 Tab 3: muestra primero Preferences, si existe
   |
@@ -69,11 +72,11 @@ PHP devuelve el historial del usuario
 El frontend se encuentra en `src/`. El backend y el script de creación de la base de datos se encuentran en `database/`:
 
 - `database/login.php`: endpoint HTTP para iniciar sesión.
-- `database/save_checkin.php`: guarda un check-in y, opcionalmente, el rendimiento de estudio.
+- `database/save_checkin.php`: endpoint disponible para guardar un check-in en MySQL.
 - `database/checkin_history.php`: devuelve el historial de un usuario con filtros de fecha.
 - `database/login.sql`: crea la base de datos, la tabla `users` y un usuario de prueba.
 - `src/app/services/auth.service.ts`: consume el endpoint y conserva la sesión local.
-- `src/app/services/wellness.service.ts`: consume los endpoints de bienestar y gestiona la caché local.
+- `src/app/services/wellness.service.ts`: gestiona el CRUD local con Ionic Storage y consulta el historial remoto.
 - `src/app/guards/auth.guard.ts`: controla el acceso a las rutas autenticadas.
 - `src/app/login/`: pantalla de inicio de sesión.
 - `src/app/tab1/`: formulario del check-in diario.
@@ -161,10 +164,9 @@ La URL debe coincidir con la constante `LOGIN_URL` de `src/app/services/auth.ser
 const LOGIN_URL = 'http://localhost/ionic_api/login.php';
 ```
 
-También deben estar disponibles estas URLs, definidas en `src/app/services/wellness.service.ts`:
+El historial remoto usa esta URL, definida en `src/app/services/wellness.service.ts`:
 
 ```typescript
-const SAVE_URL = 'http://localhost/ionic_api/save_checkin.php';
 const HISTORY_URL = 'http://localhost/ionic_api/checkin_history.php';
 ```
 
@@ -202,7 +204,7 @@ Una respuesta exitosa tiene esta forma:
 }
 ```
 
-### Guardar un check-in
+### Guardar un check-in en el backend
 
 `save_checkin.php` recibe `POST` con JSON. El `user_id` procede de la sesión restaurada en Angular; el backend lo comprueba junto con el correo antes de insertar.
 
@@ -245,6 +247,24 @@ GET /checkin_history.php?user_id=1&from=2026-09-01&to=2026-09-15
 
 Devuelve un arreglo `history` ordenado por fecha ascendente. Cada elemento incluye `study_performance` como número o `null`.
 
+## CRUD local de check-ins
+
+El servicio `WellnessService` usa Ionic Storage y guarda cada registro con su `id` numérico como clave. El almacenamiento se inicializa desde `src/main.ts` mediante `IonicStorageModule.forRoot()`.
+
+Métodos disponibles:
+
+| Método | Función |
+| --- | --- |
+| `createCheckin(checkin)` | Guarda un nuevo registro local y devuelve su id inmediatamente. |
+| `getAllCheckins()` | Lee todos los registros cuyas claves son numéricas. |
+| `getCheckinById(id)` | Lee un registro específico o devuelve `null`. |
+| `updateCheckin(checkin)` | Actualiza un registro existente que tenga `id`. |
+| `deleteCheckin(id)` | Elimina un registro local por id. |
+
+En Tab 1, cada registro muestra los botones **Editar** y **Eliminar**. Al editar, los datos se cargan nuevamente en el formulario y el botón cambia a **Actualizar check-in**. La lista se presenta en tres columnas en pantallas grandes y en una columna en móviles.
+
+El guardado local no espera la respuesta del servidor, por lo que el registro aparece en el historial inmediatamente. El endpoint PHP y el historial remoto continúan disponibles para la integración con MySQL, pero los botones de actualizar y eliminar actualmente operan sobre Ionic Storage.
+
 ## Flujo dentro de Angular
 
 ### 1. Inicio de sesión
@@ -260,9 +280,9 @@ Devuelve un arreglo `history` ordenado por fecha ascendente. Cada elemento inclu
 1. Tab 1 restaura la sesión y toma el `id`, nombre y correo del usuario.
 2. El formulario permite registrar energía, sueño, ánimo, estrés, movimiento y enfoque.
 3. El rendimiento de estudio es opcional porque puede registrarse después de una sesión.
-4. `WellnessService.createCheckin()` envía el objeto con axios.
-5. PHP valida los valores, verifica que el usuario exista y ejecuta una transacción.
-6. Se inserta el bienestar y, si corresponde, el rendimiento.
+4. `WellnessService.createCheckin()` guarda el objeto en Ionic Storage y devuelve el id inmediatamente.
+5. La lista local se actualiza y muestra el nuevo registro sin esperar a la red.
+6. `editSurvey()` y `deleteSurvey()` conectan los botones de Tab 1 con `updateCheckin()` y `deleteCheckin()`.
 
 ### 3. Tab 3: Perspectiva
 
@@ -280,7 +300,7 @@ Las vistas representan:
 - **Distribución de energía:** cuenta días con energía alta, media y baja.
 - **Bienestar del periodo:** promedia energía, sueño y ánimo y lo expresa como porcentaje.
 
-El servidor es la fuente de verdad. Preferences solo permite pintar una copia reciente mientras carga la respuesta o cuando el dispositivo no tiene conexión.
+Para el CRUD mostrado en Tab 1, Ionic Storage es la fuente inmediata de datos. `Preferences` sigue utilizándose para conservar la caché del historial remoto que consume Tab 3.
 
 ## Instalación y ejecución
 

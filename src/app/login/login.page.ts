@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { ApiConfigService } from '../services/api-config.service';
 
 @Component({
   selector: 'app-login',
@@ -13,13 +14,20 @@ import { AuthService } from '../services/auth.service';
 export class LoginPage {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly apiConfig = inject(ApiConfigService);
 
+  public serverIp = '';
   public email = '';
   public password = '';
   public isSubmitting = false;
   public errorMessage = '';
 
-  focusField(field: 'email' | 'password' | 'submit'): void {
+  async ngOnInit(): Promise<void> {
+    await this.apiConfig.initialize();
+    this.serverIp = this.apiConfig.getHost();
+  }
+
+  focusField(field: 'email' | 'password' | 'submit' | 'ip'): void {
     void field;
   }
 
@@ -30,14 +38,15 @@ export class LoginPage {
 
     this.errorMessage = '';
 
-    if (!this.email || !this.password) {
-      this.errorMessage = 'Ingresa tu correo y contraseña.';
+    if (!this.serverIp || !this.email || !this.password) {
+      this.errorMessage = 'Ingresa la IP del servidor, tu correo y contraseña.';
       return;
     }
 
     this.isSubmitting = true;
 
     try {
+      await this.apiConfig.setHost(this.serverIp);
       await this.authService.login(this.email, this.password);
       await this.router.navigateByUrl('/tabs/tab1', { replaceUrl: true });
     } catch (error) {
