@@ -6,6 +6,10 @@
         <p class="eyebrow">BIENESTAR ACADÉMICO</p>
         <h1 class="login">Pausa</h1>
         <p class="eula">Un check-in breve para entender tu energía, cuidar tu ritmo y estudiar con más intención.</p>
+        <div class="illustration" aria-hidden="true">
+          <div class="illustration-glow"></div>
+          <img src="assets/women%20fit/screen.png" alt=""/>
+        </div>
       </div>
 
       <div class="right">
@@ -15,7 +19,7 @@
         </div>
 
         <form class="form" (ngSubmit)="onSubmit()" #loginForm="ngForm">
-          <label for="serverIp">IP del servidor (misma red Wi-Fi)</label>
+          <label for="serverIp">IP o host del servidor</label>
           <input
             type="text"
             id="serverIp"
@@ -23,8 +27,8 @@
             [(ngModel)]="serverIp"
             (focus)="focusField('ip')"
             [disabled]="isSubmitting"
-            placeholder="192.168.0.131"
-            inputmode="decimal"
+            placeholder="localhost o 192.168.0.131"
+            inputmode="text"
             autocomplete="off"
             required
           />
@@ -50,6 +54,11 @@
             [disabled]="isSubmitting"
             required
           />
+
+          <a class="data-source-link" routerLink="/origen-datos">Configurar origen de datos</a>
+          <a class="data-source-link" routerLink="/register">¿No tienes una cuenta? Crear cuenta</a>
+
+          <app-api-status></app-api-status>
 
           @if (errorMessage) {
             <p class="error" role="alert">{{ errorMessage }}</p>

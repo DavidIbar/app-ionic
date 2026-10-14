@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { triangle, images, square } from 'ionicons/icons';
+import { triangle, schoolOutline, square, settingsOutline, timeOutline, personCircleOutline } from 'ionicons/icons';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-tabs',
@@ -10,7 +11,8 @@ import { triangle, images, square } from 'ionicons/icons';
   imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel],
 })
 export class TabsPage {
+  public readonly authService = inject(AuthService);
   constructor() {
-    addIcons({ triangle, images, square });
+    addIcons({ triangle, schoolOutline, square, settingsOutline, timeOutline, personCircleOutline });
   }
 }

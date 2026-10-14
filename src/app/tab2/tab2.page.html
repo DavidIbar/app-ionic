@@ -1,31 +1,90 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
-    <ion-title> Photo Gallery </ion-title>
+    <ion-title>Mis registros</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar"></ion-refresher-content>
+  </ion-refresher>
+
   <ion-header collapse="condense">
     <ion-toolbar>
-      <ion-title size="large">Photo Gallery</ion-title>
+      <ion-title size="large">Mis registros</ion-title>
     </ion-toolbar>
   </ion-header>
 
-  <ion-grid>
-    <ion-row>
-      @for (photo of photoService.photos(); track photo.filepath; let position = $index) {
-      <ion-col size="6">
-        <button (click)="showActionSheet(photo, position)">
-          <img [src]="photo.webviewPath" [attr.alt]="'Photo ' + (position + 1)" loading="lazy" />
-        </button>
-      </ion-col>
-      }
-    </ion-row>
-  </ion-grid>
+  <section class="intro">
+    <div class="intro-heading">
+      <div>
+        <p class="eyebrow">ACTIVIDAD PERSONAL</p>
+        <h1>Historial</h1>
+      </div>
+      <span class="record-count">{{ activityCount }} actividades</span>
+    </div>
+    <p>Todo lo que has registrado sobre tu bienestar y tus sesiones de estudio.</p>
+    @if (isOffline) {
+      <ion-note class="offline-note">
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        Mostrando el último historial guardado en el dispositivo.
+      </ion-note>
+    }
+  </section>
 
-  <ion-fab vertical="bottom" horizontal="center" slot="fixed">
-    <ion-fab-button (click)="addPhotoToGallery()">
-      <ion-icon name="camera"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
+  @if (isLoading) {
+    <div class="state">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>Cargando tus registros...</p>
+    </div>
+  } @else if (errorMessage) {
+    <div class="state error-state">
+      <p>{{ errorMessage }}</p>
+      <ion-button fill="outline" (click)="refresh()">
+        <ion-icon slot="start" name="refresh-outline"></ion-icon>
+        Intentar de nuevo
+      </ion-button>
+    </div>
+  } @else if (!records.length) {
+    <div class="state empty-state">
+      <ion-icon name="school-outline" aria-hidden="true"></ion-icon>
+      <h2>Aún no tienes registros</h2>
+      <p>Completa el formulario de bienestar en Tab 1 para que tus datos aparezcan aquí.</p>
+    </div>
+  } @else {
+    <section class="activity-list" aria-label="Historial de actividad">
+      @for (record of records; track record.id ?? $index) {
+        <article class="activity-card">
+          <div class="activity-icon wellness-icon"><ion-icon name="heart-outline" aria-hidden="true"></ion-icon></div>
+          <div class="activity-body">
+            <div class="activity-topline">
+              <span class="activity-type">Wellness check-in</span>
+              <time>{{ formatRelativeDate(record.created_at) }}</time>
+            </div>
+            <strong>{{ wellnessSummary(record) }}</strong>
+            <p>Sueño: {{ record.slept_well ? 'descansaste bien' : 'puedes recuperar descanso' }} · Movimiento: {{ record.movement_minutes }} min</p>
+            @if (record.note) { <p class="activity-note">“{{ record.note }}”</p> }
+          </div>
+        </article>
+
+        @if (record.study_performance !== null) {
+          <article class="activity-card">
+            <div class="activity-icon study-icon"><ion-icon name="school-outline" aria-hidden="true"></ion-icon></div>
+            <div class="activity-body">
+              <div class="activity-topline">
+                <span class="activity-type">Study performance</span>
+                <time>{{ formatRelativeDate(record.created_at) }}</time>
+              </div>
+              <strong>Sesión de estudio registrada</strong>
+              <p>Resultado de la sesión</p>
+            </div>
+            <div class="score">
+              <strong>{{ record.study_performance }}/5</strong>
+              <span>Score</span>
+            </div>
+          </article>
+        }
+      }
+    </section>
+  }
 </ion-content>

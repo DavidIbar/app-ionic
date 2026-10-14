@@ -1,0 +1,48 @@
+@if (apiStatus.lastRequest(); as request) {
+  <section class="status-panel" [class.is-error]="request.state === 'error'" [class.is-success]="request.state === 'success'">
+    <div class="status-copy">
+      <span class="status-dot" aria-hidden="true"></span>
+      <div>
+        <strong>{{ statusLabel() }}</strong>
+        <span>{{ request.operation }} · {{ request.method }} {{ request.url }}</span>
+      </div>
+    </div>
+    <ion-button fill="clear" size="small" (click)="open()">
+      <ion-icon slot="start" name="information-circle-outline"></ion-icon>
+      Ver detalle
+    </ion-button>
+  </section>
+
+  <ion-modal [isOpen]="isOpen" (didDismiss)="close()">
+    <ng-template>
+      <div class="modal-content">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">DIAGNÓSTICO DE CONEXIÓN</p>
+            <h2>{{ request.operation }}</h2>
+          </div>
+          <ion-button fill="clear" aria-label="Cerrar detalle" (click)="close()">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </div>
+
+        <dl>
+          <div><dt>Estado</dt><dd>{{ statusLabel() }}</dd></div>
+          <div><dt>Método</dt><dd>{{ request.method }}</dd></div>
+          <div><dt>IP / URL destino</dt><dd class="code">{{ request.url }}</dd></div>
+        </dl>
+
+        <h3>Payload enviado</h3>
+        <pre>{{ request.payload }}</pre>
+
+        @if (request.state === 'error') {
+          <h3>Detalle del error</h3>
+          <pre class="error-text">{{ request.error }}</pre>
+        } @else {
+          <h3>Respuesta</h3>
+          <pre>{{ request.response }}</pre>
+        }
+      </div>
+    </ng-template>
+  </ion-modal>
+}

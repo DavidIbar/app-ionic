@@ -13,14 +13,14 @@ En esta base se implementan:
 - Consulta de usuarios activos almacenados en MySQL.
 - Persistencia local de la sesión mediante Capacitor Preferences.
 - Rutas protegidas para el contenido principal de la aplicación.
-- Galería inicial de fotografías usando la cámara y el almacenamiento del dispositivo.
+- Perfil personal editable desde la pantalla de bienestar.
 - Check-in diario de bienestar relacionado con el usuario autenticado.
 - Historial personal de energía, sueño, ánimo, estrés, movimiento, enfoque y estudio.
+- Dashboard administrativo con usuarios, estadísticas y registros globales.
 - Perspectiva con gráficas de los últimos 7, 14 o 30 días.
-- CRUD local de check-ins mediante Ionic Storage.
-- Historial visual organizado en tarjetas de tres columnas, con acciones para editar y eliminar.
-
-La galería y las pestañas actuales sirven como punto de partida para incorporar los módulos propios del proyecto.
+- Historial remoto con caché local para uso sin conexión.
+- Tab 2 dedicada al historial personal de registros.
+- Un check-in nuevo por usuario y por día calendario en la zona `America/Mexico_City`.
 
 ## Tecnologías
 
@@ -53,11 +53,13 @@ Tab 1: usuario completa el check-in
   |
   | WellnessService.createCheckin()
   v
-Ionic Storage guarda el registro inmediatamente con un id numérico
+El API confirma la persistencia y la aplicación conserva una copia local
   |
-  +--> El historial se actualiza sin esperar a la red
+  +--> POST /save_checkin.php crea el registro en MySQL
   |
-  +--> Editar y eliminar trabajan sobre el registro local
+  +--> PUT/PATCH /update_checkin.php actualiza el registro autenticado
+  |
+  +--> DELETE /delete_checkin.php elimina el registro autenticado
 
 Tab 3: muestra primero Preferences, si existe
   |
@@ -74,13 +76,16 @@ El frontend se encuentra en `src/`. El backend y el script de creación de la ba
 - `database/login.php`: endpoint HTTP para iniciar sesión.
 - `database/save_checkin.php`: endpoint disponible para guardar un check-in en MySQL.
 - `database/checkin_history.php`: devuelve el historial de un usuario con filtros de fecha.
+- `database/update_checkin.php`: actualiza check-ins mediante PUT completo o PATCH parcial.
+- `database/delete_checkin.php`: elimina un check-in autenticado del usuario actual.
+- `database/admin_dashboard.php`: devuelve usuarios, estadísticas y registros para ADMIN.
 - `database/login.sql`: crea la base de datos, la tabla `users` y un usuario de prueba.
 - `src/app/services/auth.service.ts`: consume el endpoint y conserva la sesión local.
-- `src/app/services/wellness.service.ts`: gestiona el CRUD local con Ionic Storage y consulta el historial remoto.
+- `src/app/services/wellness.service.ts`: gestiona el CRUD remoto con Axios y mantiene una caché local para el historial.
 - `src/app/guards/auth.guard.ts`: controla el acceso a las rutas autenticadas.
 - `src/app/login/`: pantalla de inicio de sesión.
 - `src/app/tab1/`: formulario del check-in diario.
-- `src/app/tab2/`: galería de fotografías.
+- `src/app/tab2/`: historial personal de check-ins y rendimiento de estudio.
 - `src/app/tab3/`: vista Perspectiva con las métricas personales.
 
 ## Base de datos MySQL
@@ -206,12 +211,10 @@ Una respuesta exitosa tiene esta forma:
 
 ### Guardar un check-in en el backend
 
-`save_checkin.php` recibe `POST` con JSON. El `user_id` procede de la sesión restaurada en Angular; el backend lo comprueba junto con el correo antes de insertar.
+`save_checkin.php` recibe `POST` con JSON y un token en `Authorization` o `X-Auth-Token`. El backend obtiene el usuario desde el token y la tabla `users`; no confía en `user_id` ni en `email` enviados por el cliente.
 
 ```json
 {
-  "user_id": 1,
-  "email": "usuario@ejemplo.com",
   "age": 20,
   "role": "student",
   "energy": "high",
@@ -239,31 +242,29 @@ Respuesta exitosa:
 
 ### Leer el historial
 
-`checkin_history.php` recibe `GET` con `user_id` y filtros opcionales `from` y `to` en formato `YYYY-MM-DD`:
+`checkin_history.php` recibe `GET` con filtros opcionales `from` y `to` en formato `YYYY-MM-DD`, además del token de autenticación:
 
 ```text
-GET /checkin_history.php?user_id=1&from=2026-09-01&to=2026-09-15
+GET /checkin_history.php?from=2026-09-01&to=2026-09-15
 ```
 
 Devuelve un arreglo `history` ordenado por fecha ascendente. Cada elemento incluye `study_performance` como número o `null`.
 
-## CRUD local de check-ins
+## Caché local de check-ins
 
-El servicio `WellnessService` usa Ionic Storage y guarda cada registro con su `id` numérico como clave. El almacenamiento se inicializa desde `src/main.ts` mediante `IonicStorageModule.forRoot()`.
+El servicio `WellnessService` usa Ionic Storage como caché y guarda cada registro con su `id` numérico como clave. El almacenamiento se inicializa desde `src/main.ts` mediante `IonicStorageModule.forRoot()`.
 
 Métodos disponibles:
 
 | Método | Función |
 | --- | --- |
-| `createCheckin(checkin)` | Guarda un nuevo registro local y devuelve su id inmediatamente. |
+| `createCheckin(checkin)` | Intenta guardar en PHP/MySQL y conserva una copia local. |
 | `getAllCheckins()` | Lee todos los registros cuyas claves son numéricas. |
 | `getCheckinById(id)` | Lee un registro específico o devuelve `null`. |
 | `updateCheckin(checkin)` | Actualiza un registro existente que tenga `id`. |
 | `deleteCheckin(id)` | Elimina un registro local por id. |
 
-En Tab 1, cada registro muestra los botones **Editar** y **Eliminar**. Al editar, los datos se cargan nuevamente en el formulario y el botón cambia a **Actualizar check-in**. La lista se presenta en tres columnas en pantallas grandes y en una columna en móviles.
-
-El guardado local no espera la respuesta del servidor, por lo que el registro aparece en el historial inmediatamente. El endpoint PHP y el historial remoto continúan disponibles para la integración con MySQL, pero los botones de actualizar y eliminar actualmente operan sobre Ionic Storage.
+La fuente remota es MySQL. Las operaciones de editar y eliminar conservan actualmente el comportamiento local; no deben considerarse sincronización remota hasta implementar endpoints específicos.
 
 ## Flujo dentro de Angular
 
@@ -277,16 +278,16 @@ El guardado local no espera la respuesta del servidor, por lo que el registro ap
 
 ### 2. Tab 1: check-in diario
 
-1. Tab 1 restaura la sesión y toma el `id`, nombre y correo del usuario.
+1. Tab 1 restaura la sesión y toma el usuario autenticado.
 2. El formulario permite registrar energía, sueño, ánimo, estrés, movimiento y enfoque.
 3. El rendimiento de estudio es opcional porque puede registrarse después de una sesión.
-4. `WellnessService.createCheckin()` guarda el objeto en Ionic Storage y devuelve el id inmediatamente.
-5. La lista local se actualiza y muestra el nuevo registro sin esperar a la red.
+4. `WellnessService.createCheckin()` envía el check-in al endpoint protegido y conserva una copia local.
+5. La lista se actualiza y el historial remoto queda disponible para Tab 2 y Tab 3.
 6. `editSurvey()` y `deleteSurvey()` conectan los botones de Tab 1 con `updateCheckin()` y `deleteCheckin()`.
 
 ### 3. Tab 3: Perspectiva
 
-1. Tab 3 intenta mostrar inmediatamente la última copia guardada en Preferences.
+1. Tab 2 y Tab 3 intentan mostrar inmediatamente la última copia guardada.
 2. Solicita al servidor el rango activo, inicialmente 14 días.
 3. Cuando llega la respuesta, reemplaza la copia local y actualiza la caché.
 4. Si falla la red, conserva los datos locales disponibles y muestra el estado `Copia local`.

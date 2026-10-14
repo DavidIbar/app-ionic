@@ -1,1 +1,18 @@
 
+:host {
+  display: block;
+}
+
+ion-tab-bar {
+  height: calc(58px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 420px) {
+  ion-tab-button {
+    font-size: 10px;
+  }
+
+  ion-tab-button ion-icon {
+    font-size: 20px;
+  }
+}

@@ -29,6 +29,8 @@ import {
   logOutOutline,
   personCircleOutline,
   closeOutline,
+  createOutline,
+  sparklesOutline,
 } from 'ionicons/icons';
 
 import {
@@ -40,6 +42,7 @@ import {
 } from '../services/auth.service';
 
 import { Checkin, WellnessService } from '../services/wellness.service';
+import { ApiStatusComponent } from '../components/api-status/api-status.component';
 
 @Component({
   selector: 'app-tab1',
@@ -58,6 +61,7 @@ import { Checkin, WellnessService } from '../services/wellness.service';
     IonIcon,
     IonModal,
     IonButtons,
+    ApiStatusComponent,
   ],
 })
 export class Tab1Page implements OnInit {
@@ -98,10 +102,15 @@ export class Tab1Page implements OnInit {
   */
 
   public isSubmitting = false;
+  public isDeletingId: number | null = null;
+  public hasTodayCheckin = false;
 
   public surveys: Checkin[] = [];
 
   public editingId: number | null = null;
+  public isProfileEditorOpen = false;
+  public profileName = '';
+  public profileEmail = '';
 
   /*
   |--------------------------------------------------------------------------
@@ -129,6 +138,8 @@ export class Tab1Page implements OnInit {
       logOutOutline,
       personCircleOutline,
       closeOutline,
+      createOutline,
+      sparklesOutline,
     });
   }
 
@@ -151,9 +162,35 @@ export class Tab1Page implements OnInit {
       this.survey.user_id = user.id;
       this.survey.name = user.name;
       this.survey.email = user.email;
+      this.profileName = user.name;
+      this.profileEmail = user.email;
     }
 
     await this.loadSurveys();
+  }
+
+  editProfile(): void {
+    const user = this.authService.currentUser();
+    if (!user) return;
+    this.profileName = user.name;
+    this.profileEmail = user.email;
+    this.isProfileEditorOpen = true;
+  }
+
+  closeProfileEditor(): void {
+    this.isProfileEditorOpen = false;
+  }
+
+  async saveProfile(): Promise<void> {
+    try {
+      const user = await this.authService.updateProfile(this.profileName, this.profileEmail);
+      this.survey.name = user.name;
+      this.survey.email = user.email;
+      this.isProfileEditorOpen = false;
+      this.showSuccess('Perfil actualizado', 'Tus datos se guardaron en este dispositivo.');
+    } catch (error) {
+      this.showError('No se pudo actualizar', this.getErrorMessage(error));
+    }
   }
 
   /*
@@ -176,6 +213,7 @@ export class Tab1Page implements OnInit {
         this.surveys = this.surveys.map((survey) => survey.id === this.editingId ? updatedCheckin : survey);
         this.showSuccess('Encuesta actualizada', 'Los cambios se guardaron correctamente.');
         this.cancelEdit();
+        await this.loadSurveys();
         return;
       }
 
@@ -223,8 +261,9 @@ export class Tab1Page implements OnInit {
   }
 
   async deleteSurvey(survey: Checkin): Promise<void> {
-    if (survey.id === undefined || !window.confirm('¿Quieres eliminar este check-in?')) return;
+    if (survey.id === undefined || this.isDeletingId !== null || !window.confirm('¿Quieres eliminar este check-in?')) return;
 
+    this.isDeletingId = survey.id;
     try {
       await this.wellnessService.deleteCheckin(survey.id);
       this.surveys = this.surveys.filter((item) => item.id !== survey.id);
@@ -232,6 +271,8 @@ export class Tab1Page implements OnInit {
       this.showSuccess('Encuesta eliminada', 'El registro se eliminó correctamente.');
     } catch (error) {
       this.showError('Error al eliminar', this.getErrorMessage(error));
+    } finally {
+      this.isDeletingId = null;
     }
   }
 
@@ -264,9 +305,11 @@ export class Tab1Page implements OnInit {
             if (survey.id !== undefined) surveysById.set(survey.id, survey);
           });
           this.surveys = Array.from(surveysById.values());
+          this.updateTodayStatus();
         } catch {
           this.surveys = (await this.wellnessService.getAllCheckins())
             .filter((survey) => Number(survey.user_id) === Number(user.id));
+          this.updateTodayStatus();
         }
       }
 
@@ -277,6 +320,24 @@ export class Tab1Page implements OnInit {
         this.getErrorMessage(error)
       );
     }
+  }
+
+  private updateTodayStatus(): void {
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Mexico_City',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    this.hasTodayCheckin = this.surveys.some((survey) => {
+      if (!survey.created_at) return false;
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Mexico_City',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(survey.created_at)) === today;
+    });
   }
 
 

@@ -1,0 +1,60 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Panel administrativo</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="logout()" aria-label="Cerrar sesión">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="admin-page">
+    <header class="heading">
+      <p class="eyebrow">ADMINISTRACIÓN</p>
+      <h1>Vista general</h1>
+      <p>Usuarios, registros de Wellness y Study Performance en un solo lugar.</p>
+    </header>
+    @if (apiStatus.lastRequest(); as request) {
+      <section class="api-status" [class.error-status]="request.state === 'error'" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div>
+          <strong>{{ request.state === 'success' ? 'API conectada' : request.state === 'loading' ? 'Conectando con la API...' : 'Error de conexión' }}</strong>
+          <span>{{ request.method }} {{ request.url }}</span>
+        </div>
+      </section>
+    }
+    @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+    @if (dashboard; as data) {
+      <section class="stats" aria-label="Resumen">
+        <article><span>Usuarios</span><strong>{{ data.stats.total_users }}</strong></article>
+        <article><span>Check-ins</span><strong>{{ data.stats.total_checkins }}</strong></article>
+        <article><span>Study</span><strong>{{ data.stats.total_study_records }}</strong></article>
+        <article><span>Promedio ánimo</span><strong>{{ data.stats.average_mood }}</strong></article>
+      </section>
+      <section class="panel chart-panel" aria-label="Distribución global del ánimo">
+        <div #moodHistogram class="histogram-container"></div>
+        <p class="chart-note">Cantidad de check-ins agrupados por nivel de ánimo de todos los usuarios.</p>
+      </section>
+      <section class="panel">
+        <h2>Usuarios</h2>
+        <div class="table-wrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th></tr></thead>
+          <tbody>@for (user of data.users; track user.id) { <tr><td>{{ user.name }}</td><td>{{ user.email }}</td><td><strong>{{ user.role }}</strong></td><td>{{ user.is_active ? 'Activo' : 'Inactivo' }}</td></tr> }</tbody>
+        </table></div>
+      </section>
+      <section class="panel">
+        <h2>Registros</h2>
+        <div class="table-wrap"><table><thead><tr><th>Usuario</th><th>Wellness</th><th>Study</th><th>Fecha</th></tr></thead>
+          <tbody>
+            @for (record of data.records; track record.id) {
+              <tr><td>{{ record.user_name }}<small>{{ record.user_role }}</small></td><td>{{ record.energy }} / {{ record.mood }}</td><td>{{ record.study_performance ?? '—' }}</td><td>{{ record.created_at | slice:0:10 }}</td></tr>
+            } @empty {
+              <tr><td class="empty-row" colspan="4">Todavía no hay registros guardados en la base de datos.</td></tr>
+            }
+          </tbody>
+        </table></div>
+      </section>
+    }
+  </main>
+</ion-content>

@@ -151,8 +151,10 @@ h1 {
 }
 
 .chart-container {
-	min-height: 560px;
+	min-height: 270px;
 	padding: 8px 10px 0;
+	display: grid;
+	place-items: center;
 }
 
 .source-note {
@@ -216,7 +218,7 @@ h1 {
 .charts-grid {
 	display: grid;
 	gap: 18px;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .charts-grid .chart-card { min-width: 0; }
@@ -252,7 +254,7 @@ h1 {
 	}
 
 	.chart-container {
-		min-height: 510px;
+		min-height: 270px;
 		padding: 2px 0 0;
 	}
 
@@ -263,4 +265,36 @@ h1 {
 
 	.score-panel p { grid-column: 1 / -1; }
 	.charts-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+	.insights-page {
+		padding: 24px 10px 34px;
+	}
+
+	h1 {
+		font-size: 30px;
+	}
+
+	.score-panel {
+		gap: 12px;
+		padding: 18px;
+	}
+
+	.score-panel strong {
+		font-size: 27px;
+	}
+
+	.chart-card {
+		border-radius: 8px;
+	}
+
+	.chart-container {
+		min-height: 240px;
+	}
+
+	.range-options button,
+	.scale-options button {
+		padding: 0 8px;
+	}
 }

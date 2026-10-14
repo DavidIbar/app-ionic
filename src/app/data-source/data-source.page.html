@@ -1,0 +1,67 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button
+        fill="clear"
+        aria-label="Volver"
+        [routerLink]="authService.currentUser() ? '/tabs/tab1' : '/login'"
+      >
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Origen de datos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="container">
+    <p class="eyebrow">CONEXIÓN DE LA APP</p>
+    <h1>Servidor de datos</h1>
+    <p class="intro">Define la dirección que usarán el inicio de sesión, los check-ins y el historial.</p>
+
+    <form class="form" (ngSubmit)="save()">
+      <label for="serverIp">IP o host del servidor</label>
+      <ion-input
+        id="serverIp"
+        name="serverIp"
+        type="text"
+        fill="outline"
+        placeholder="localhost o 192.168.0.131"
+        inputmode="text"
+        [(ngModel)]="serverIp"
+        required
+      ></ion-input>
+      <small class="hint">Usa <strong>localhost</strong> cuando conectes el dispositivo por USB con <code>adb reverse</code>.</small>
+
+      <label for="serverPort">Puerto</label>
+      <ion-input
+        id="serverPort"
+        name="serverPort"
+        type="number"
+        fill="outline"
+        placeholder="80"
+        [(ngModel)]="serverPort"
+        min="1"
+        max="65535"
+        required
+      ></ion-input>
+
+      <div class="preview">
+        <span>Dirección base</span>
+        <strong>{{ endpointPreview() }}</strong>
+      </div>
+
+      @if (errorMessage) {
+        <p class="feedback error" role="alert">{{ errorMessage }}</p>
+      }
+      @if (message) {
+        <p class="feedback success" role="status">{{ message }}</p>
+      }
+
+      <ion-button type="submit" expand="block" [disabled]="isSaving">
+        <ion-icon slot="start" name="save-outline"></ion-icon>
+        {{ isSaving ? 'Guardando...' : 'Guardar origen' }}
+      </ion-button>
+    </form>
+  </main>
+</ion-content>

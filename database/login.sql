@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(120) NOT NULL,
   email VARCHAR(190) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  role ENUM('ADMIN', 'USER') NOT NULL DEFAULT 'USER',
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -56,5 +57,5 @@ CREATE TABLE IF NOT EXISTS study_performance (
 -- Genera un nuevo hash en PHP antes de usarlo en producción:
 -- php -r "echo password_hash('TuPasswordSegura', PASSWORD_DEFAULT), PHP_EOL;"
 -- Sustituye el valor de password_hash por el resultado del comando.
-INSERT INTO users (name, email, password_hash)
-VALUES ('Usuario de prueba', 'usuario@ejemplo.com', '$2y$10$NLG/G2lzybjWDaCmqXieSeyqwJwdcBF500AR4D/.hIMR4nCNRXu.q');
+INSERT INTO users (name, email, password_hash, role)
+VALUES ('Usuario de prueba', 'usuario@ejemplo.com', '$2y$10$NLG/G2lzybjWDaCmqXieSeyqwJwdcBF500AR4D/.hIMR4nCNRXu.q', 'USER');

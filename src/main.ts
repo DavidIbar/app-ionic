@@ -7,9 +7,11 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
+import { configureAxiosForCapacitor } from './app/services/axios-native-adapter';
 
 // Call the element loader before the bootstrapApplication call
 defineCustomElements(window);
+configureAxiosForCapacitor();
 
 bootstrapApplication(AppComponent, {
   providers: [

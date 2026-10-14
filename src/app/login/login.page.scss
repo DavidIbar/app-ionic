@@ -73,6 +73,31 @@ ion-content {
 	max-width: 270px;
 }
 
+.illustration {
+	align-items: center;
+	display: flex;
+	height: 220px;
+	justify-content: center;
+	margin-top: 34px;
+	position: relative;
+}
+
+.illustration-glow {
+	background: linear-gradient(135deg, rgba(32, 59, 54, 0.1), rgba(226, 109, 79, 0.14));
+	border: 1px solid rgba(32, 59, 54, 0.1);
+	border-radius: 50%;
+	height: 190px;
+	position: absolute;
+	width: 190px;
+}
+
+.illustration img {
+	height: 170px;
+	object-fit: contain;
+	position: relative;
+	width: 170px;
+}
+
 .right {
 	background: var(--forest);
 	box-sizing: border-box;
@@ -129,8 +154,27 @@ input:disabled {
 	opacity: 0.6;
 }
 
+.data-source-link {
+	color: #b9c9c1;
+	display: inline-block;
+	font-size: 12px;
+	margin-top: 14px;
+	text-decoration: underline;
+}
+
+.data-source-link:hover {
+	color: #fff;
+}
+
 .error {
 	color: #ffb3a0;
+	font-size: 13px;
+	line-height: 1.4;
+	margin: 14px 0 0;
+}
+
+.success {
+	color: #b7d5c5;
 	font-size: 13px;
 	line-height: 1.4;
 	margin: 14px 0 0;
@@ -176,6 +220,21 @@ input:disabled {
 
 	.mark {
 		margin-bottom: 38px;
+	}
+
+	.illustration {
+		height: 170px;
+		margin-top: 28px;
+	}
+
+	.illustration-glow {
+		height: 150px;
+		width: 150px;
+	}
+
+	.illustration img {
+		height: 135px;
+		width: 135px;
 	}
 
 	.right {

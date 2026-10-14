@@ -13,19 +13,41 @@
 
   <div class="container">
 
+    @if (authService.currentUser(); as user) {
+      <section class="profile-card">
+        <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
+        <div class="profile-copy">
+          <span class="eyebrow">TU ESPACIO PERSONAL</span>
+          <h1>Hola, {{ user.name.split(' ')[0] }} <span aria-hidden="true">✦</span></h1>
+          <p>{{ user.email }}</p>
+        </div>
+        <button class="edit-profile" type="button" (click)="editProfile()" aria-label="Editar perfil">
+          <ion-icon name="create-outline"></ion-icon>
+        </button>
+      </section>
+    }
+
     <header class="header">
       <div class="eyebrow">CHECK-IN DE BIENESTAR</div>
-      <h1 id="title">Un minuto para saber cómo estás.</h1>
-      <p id="description">
-        Registra tu energía antes de estudiar y construye un historial real de tus hábitos.
-      </p>
-      @if (authService.currentUser(); as user) {
-      <div class="welcome">
-        <ion-icon name="person-circle-outline"></ion-icon>
-        <span>Hola, {{ user.name }}. ¿Cómo llegas hoy?</span>
-      </div>
-      }
+      <h2 id="title">Haz una pausa. Escúchate.</h2>
+      <p id="description">Toma un minuto para registrar cómo estás y descubre qué te ayuda a rendir mejor.</p>
+      <div class="motivation"><ion-icon name="sparkles-outline"></ion-icon> Cada registro es una pista para cuidarte mejor.</div>
+      <app-api-status></app-api-status>
     </header>
+
+    <ion-modal [isOpen]="isProfileEditorOpen" (didDismiss)="closeProfileEditor()">
+      <ng-template>
+        <ion-header><ion-toolbar><ion-title>Editar perfil</ion-title><ion-buttons slot="end"><ion-button (click)="closeProfileEditor()">Cerrar</ion-button></ion-buttons></ion-toolbar></ion-header>
+        <ion-content class="profile-modal">
+          <p>Estos datos aparecen en tu espacio personal.</p>
+          <label for="profile-name">Nombre</label>
+          <input id="profile-name" class="form-control" type="text" [(ngModel)]="profileName">
+          <label for="profile-email">Correo</label>
+          <input id="profile-email" class="form-control" type="email" [(ngModel)]="profileEmail">
+          <button class="btn" type="button" (click)="saveProfile()">Guardar cambios</button>
+        </ion-content>
+      </ng-template>
+    </ion-modal>
 
     <div class="form-wrap">
 
@@ -34,149 +56,6 @@
         #surveyForm="ngForm"
         (ngSubmit)="submitSurvey()"
       >
-
-        <!-- NAME / EMAIL -->
-
-        <div class="row">
-
-          <div class="col-md-6">
-
-            <div class="form-group">
-
-              <label
-                id="name-label"
-                for="name"
-              >
-                Tu nombre
-              </label>
-
-              <input
-                type="text"
-                name="name"
-                id="name"
-                placeholder="Escribe tu nombre"
-                class="form-control"
-                [(ngModel)]="survey.name"
-                required
-              >
-
-            </div>
-
-          </div>
-
-
-          <div class="col-md-6">
-
-            <div class="form-group">
-
-              <label
-                id="email-label"
-                for="email"
-              >
-                Correo de tu cuenta
-              </label>
-
-              <input
-                type="email"
-                name="email"
-                id="email"
-                placeholder="correo@ejemplo.com"
-                class="form-control"
-                [(ngModel)]="survey.email"
-                required
-                email
-              >
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-        <!-- AGE / ROLE -->
-
-        <div class="row">
-
-          <div class="col-md-6">
-
-            <div class="form-group">
-
-              <label
-                id="number-label"
-                for="number"
-              >
-                Edad
-                <small>(opcional)</small>
-              </label>
-
-              <input
-                type="number"
-                name="age"
-                id="number"
-                min="10"
-                max="99"
-                class="form-control"
-                placeholder="Tu edad"
-                [(ngModel)]="survey.age"
-              >
-
-            </div>
-
-          </div>
-
-
-          <div class="col-md-6">
-
-            <div class="form-group">
-
-              <label for="dropdown">
-                ¿Qué haces principalmente?
-              </label>
-
-              <select
-                id="dropdown"
-                name="role"
-                class="form-control"
-                [(ngModel)]="survey.role"
-                required
-              >
-
-                <option
-                  disabled
-                  value=""
-                >
-                  Elige una opción
-                </option>
-
-                <option value="student">
-                  Estudio actualmente
-                </option>
-
-                <option value="job">
-                  Trabajo actualmente
-                </option>
-
-                <option value="learner">
-                  Estudio y trabajo
-                </option>
-
-                <option value="preferNo">
-                  Prefiero no decirlo
-                </option>
-
-                <option value="other">
-                  Otro
-                </option>
-
-              </select>
-
-            </div>
-
-          </div>
-
-        </div>
-
 
         <!-- RECOMMENDATION -->
 
@@ -307,24 +186,24 @@
 
         <div class="row">
           <div class="col-md-6"><div class="form-group">
-            <label for="mood">Ánimo (1 = bajo, 5 = muy bien)</label>
-            <input id="mood" name="mood" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.mood" required>
+            <label for="mood">Ánimo <output>{{ survey.mood }}/5</output></label>
+            <input id="mood" name="mood" type="range" min="1" max="5" step="1" class="range-control" [(ngModel)]="survey.mood" required>
           </div></div>
           <div class="col-md-6"><div class="form-group">
-            <label for="stress">Carga o estrés (1 = bajo, 5 = alto)</label>
-            <input id="stress" name="stress_level" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.stress_level" required>
+            <label for="stress">Carga o estrés <output>{{ survey.stress_level }}/5</output></label>
+            <input id="stress" name="stress_level" type="range" min="1" max="5" step="1" class="range-control" [(ngModel)]="survey.stress_level" required>
           </div></div>
           <div class="col-md-6"><div class="form-group">
-            <label for="movement">Movimiento de hoy (minutos)</label>
-            <input id="movement" name="movement_minutes" type="number" min="0" max="600" class="form-control" [(ngModel)]="survey.movement_minutes" required>
+            <label for="movement">Movimiento de hoy <output>{{ survey.movement_minutes }} min</output></label>
+            <input id="movement" name="movement_minutes" type="range" min="0" max="180" step="5" class="range-control" [(ngModel)]="survey.movement_minutes" required>
           </div></div>
           <div class="col-md-6"><div class="form-group">
-            <label for="focus">Enfoque esperado (1 = bajo, 5 = alto)</label>
-            <input id="focus" name="focus_level" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.focus_level" required>
+            <label for="focus">Enfoque esperado <output>{{ survey.focus_level }}/5</output></label>
+            <input id="focus" name="focus_level" type="range" min="1" max="5" step="1" class="range-control" [(ngModel)]="survey.focus_level" required>
           </div></div>
           <div class="col-md-6"><div class="form-group">
-            <label for="study-performance">Rendimiento después de estudiar <small>(opcional, 1 a 5)</small></label>
-            <input id="study-performance" name="study_performance" type="number" min="1" max="5" class="form-control" [(ngModel)]="survey.study_performance">
+            <label for="study-performance">Rendimiento después de estudiar <output>{{ survey.study_performance ?? '—' }}/5</output></label>
+            <input id="study-performance" name="study_performance" type="range" min="1" max="5" step="1" class="range-control" [(ngModel)]="survey.study_performance">
           </div></div>
         </div>
 
@@ -365,13 +244,13 @@
               type="submit"
               id="submit"
               class="btn btn-primary btn-block"
-              [disabled]="surveyForm.invalid || isSubmitting"
+              [disabled]="surveyForm.invalid || isSubmitting || (hasTodayCheckin && editingId === null)"
             >
 
               {{
                 isSubmitting
                   ? 'Guardando...'
-                  : editingId !== null ? 'Actualizar check-in' : 'Guardar mi check-in'
+                  : editingId !== null ? 'Actualizar check-in' : hasTodayCheckin ? 'Ya respondiste hoy' : 'Guardar mi check-in'
               }}
 
             </button>
@@ -432,7 +311,9 @@
 
           <div class="survey-actions">
             <button type="button" class="delete-button" (click)="editSurvey(item)">Editar</button>
-            <button type="button" class="delete-button" (click)="deleteSurvey(item)">Eliminar</button>
+            <button type="button" class="delete-button" [disabled]="isDeletingId !== null" (click)="deleteSurvey(item)">
+              {{ isDeletingId === item.id ? 'Eliminando...' : 'Eliminar' }}
+            </button>
           </div>
 
         </article>

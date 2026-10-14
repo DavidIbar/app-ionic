@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.status-panel {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #f7fbf7;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding: 11px 12px;
+}
+
+.status-panel.is-success { border-color: rgba(123, 207, 153, 0.55); }
+.status-panel.is-error { border-color: rgba(255, 151, 128, 0.7); }
+
+.status-copy {
+  align-items: flex-start;
+  display: flex;
+  gap: 9px;
+  min-width: 0;
+}
+
+.status-copy div { display: grid; gap: 3px; min-width: 0; }
+.status-copy strong { font-size: 12px; }
+.status-copy span:last-child { color: #b9c9c1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.status-dot { background: #f1b34b; border-radius: 50%; height: 8px; margin-top: 4px; width: 8px; }
+.is-success .status-dot { background: #7bcf99; }
+.is-error .status-dot { background: #ff9780; }
+
+.status-panel ion-button { color: #fff; flex: 0 0 auto; margin: 0; }
+
+.modal-content {
+  background: #fffdfa;
+  color: #20322f;
+  min-height: 100%;
+  padding: 24px;
+}
+
+.modal-heading { align-items: flex-start; display: flex; justify-content: space-between; }
+.eyebrow { color: #c95439; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; margin: 0 0 8px; }
+h2 { font-size: 25px; margin: 0; }
+h3 { font-size: 14px; margin: 22px 0 8px; }
+dl { display: grid; gap: 10px; margin: 22px 0 0; }
+dl div { border-bottom: 1px solid #d8e3de; display: grid; gap: 4px; padding-bottom: 9px; }
+dt { color: #6d7e79; font-size: 12px; }
+dd { margin: 0; }
+.code, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+pre { background: #f0f5f0; border-radius: 6px; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; margin: 0; max-height: 180px; overflow: auto; padding: 12px; }
+.error-text { color: #b13f35; }

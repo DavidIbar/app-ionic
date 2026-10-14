@@ -1,7 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import axios, { AxiosError } from 'axios';
 import { Preferences } from '@capacitor/preferences';
 import { ApiConfigService } from './api-config.service';
+import { ApiStatusService } from './api-status.service';
 
 const USER_STORAGE_KEY = 'auth_user';
 
@@ -9,12 +10,14 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
+  role: 'ADMIN' | 'USER';
 }
 
 interface LoginSuccessResponse {
   ok: true;
   message: string;
   user: AuthUser;
+  token: string;
 }
 
 interface LoginErrorResponse {
@@ -24,14 +27,20 @@ interface LoginErrorResponse {
 
 type LoginResponse = LoginSuccessResponse | LoginErrorResponse;
 
+interface RegisterResponse {
+  ok: boolean;
+  message: string;
+  user?: AuthUser;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
   // Signal reactivo con el usuario autenticado (null si no hay sesión).
   public currentUser = signal<AuthUser | null>(null);
-
-  constructor(private readonly apiConfig: ApiConfigService) {}
+  private readonly apiConfig = inject(ApiConfigService);
+  private readonly apiStatus = inject(ApiStatusService);
 
   /**
    * Llama a login.php con { email, password } y guarda al usuario si la
@@ -41,16 +50,22 @@ export class AuthService {
   public async login(email: string, password: string): Promise<AuthUser> {
     try {
       await this.apiConfig.initialize();
+      const endpoint = this.apiConfig.endpoint('login.php');
+      this.apiStatus.start('Inicio de sesión', 'POST', endpoint, { email, password });
       const response = await axios.post<LoginResponse>(
-        this.apiConfig.endpoint('login.php'),
+        endpoint,
         { email, password },
-        { headers: { 'Content-Type': 'application/json' } },
+        { headers: { 'Content-Type': 'application/json' }, timeout: 10000 },
       );
 
       if (!response.data.ok) {
         throw new Error(response.data.message || 'No se pudo iniciar sesión.');
       }
+      if (!response.data.token) {
+        throw new Error('El servidor no devolvió el token de sesión. Actualiza login.php en XAMPP.');
+      }
 
+      this.apiStatus.success(response.data);
       const user = response.data.user;
       this.currentUser.set(user);
 
@@ -58,17 +73,60 @@ export class AuthService {
         key: USER_STORAGE_KEY,
         value: JSON.stringify(user),
       });
+      await Preferences.set({ key: 'auth_token', value: response.data.token });
 
       return user;
     } catch (error) {
+      this.apiStatus.failure(this.extractErrorMessage(error));
+      throw new Error(this.extractErrorMessage(error));
+    }
+
+  }
+
+  public async register(name: string, email: string, password: string): Promise<void> {
+    try {
+      await this.apiConfig.initialize();
+      const endpoint = this.apiConfig.endpoint('register.php');
+      this.apiStatus.start('Crear cuenta', 'POST', endpoint, { name, email });
+      const response = await axios.post<RegisterResponse>(
+        endpoint,
+        { name, email, password },
+        { headers: { 'Content-Type': 'application/json' }, timeout: 10000 },
+      );
+      if (!response.data.ok) throw new Error(response.data.message || 'No se pudo crear la cuenta.');
+      this.apiStatus.success(response.data);
+    } catch (error) {
+      this.apiStatus.failure(this.extractErrorMessage(error));
       throw new Error(this.extractErrorMessage(error));
     }
   }
 
   /** Restaura la sesión guardada (por ejemplo, al reabrir la app). */
   public async restoreSession(): Promise<AuthUser | null> {
-    const { value } = await Preferences.get({ key: USER_STORAGE_KEY });
-    const user = value ? (JSON.parse(value) as AuthUser) : null;
+    const [{ value }, { value: token }] = await Promise.all([
+      Preferences.get({ key: USER_STORAGE_KEY }),
+      Preferences.get({ key: 'auth_token' }),
+    ]);
+    if (!token || !value) {
+      return this.currentUser();
+    }
+
+    let storedUser: Partial<AuthUser>;
+    try {
+      storedUser = JSON.parse(value) as Partial<AuthUser>;
+    } catch {
+      this.currentUser.set(null);
+      return null;
+    }
+
+    const user = storedUser.id && storedUser.name && storedUser.email
+      ? {
+          id: storedUser.id,
+          name: storedUser.name,
+          email: storedUser.email,
+          role: storedUser.role === 'ADMIN' ? 'ADMIN' : 'USER',
+        } satisfies AuthUser
+      : null;
     this.currentUser.set(user);
     return user;
   }
@@ -76,6 +134,17 @@ export class AuthService {
   public async logout(): Promise<void> {
     this.currentUser.set(null);
     await Preferences.remove({ key: USER_STORAGE_KEY });
+    await Preferences.remove({ key: 'auth_token' });
+  }
+
+  public async updateProfile(name: string, email: string): Promise<AuthUser> {
+    const currentUser = this.currentUser();
+    if (!currentUser) throw new Error('No hay una sesión activa.');
+    const updatedUser: AuthUser = { ...currentUser, name: name.trim(), email: email.trim().toLowerCase() };
+    if (!updatedUser.name || !updatedUser.email) throw new Error('Nombre y correo son obligatorios.');
+    this.currentUser.set(updatedUser);
+    await Preferences.set({ key: USER_STORAGE_KEY, value: JSON.stringify(updatedUser) });
+    return updatedUser;
   }
 
   private extractErrorMessage(error: unknown): string {

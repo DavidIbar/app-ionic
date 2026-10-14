@@ -1,0 +1,102 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button fill="clear" aria-label="Cancelar" (click)="cancel()">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Perfil</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="container">
+    <p class="eyebrow">TU ESPACIO PERSONAL</p>
+    <h1>Perfil</h1>
+    <p class="intro">Administra tus datos y la foto que se guarda en este dispositivo.</p>
+
+    <section class="profile-card">
+      @if (profilePhoto) {
+        <img class="avatar photo" [src]="profilePhoto" alt="Foto de perfil">
+      } @else {
+        <div class="avatar">{{ name.charAt(0).toUpperCase() || '?' }}</div>
+      }
+      <ion-button fill="outline" (click)="changePhoto()" [disabled]="isChangingPhoto">
+        <ion-icon slot="start" name="camera-outline"></ion-icon>
+        {{ isChangingPhoto ? 'Abriendo cámara...' : 'Cambiar foto' }}
+      </ion-button>
+      @if (profilePhoto) {
+        <ion-button fill="clear" (click)="viewMetadata()" [disabled]="isReadingMetadata">
+          @if (isReadingMetadata) {
+            <ion-spinner slot="start" name="crescent"></ion-spinner>
+            Analizando...
+          } @else {
+            <ion-icon slot="start" name="information-circle-outline"></ion-icon>
+            Ver metadata
+          }
+        </ion-button>
+      }
+    </section>
+
+    <form class="form" (ngSubmit)="saveChanges()">
+      <label for="profile-name">Nombre</label>
+      <ion-input id="profile-name" name="name" type="text" fill="outline" [(ngModel)]="name" required></ion-input>
+
+      <label for="profile-email">Correo electrónico</label>
+      <ion-input id="profile-email" name="email" type="email" fill="outline" [(ngModel)]="email" required></ion-input>
+
+      <label for="profile-role">Tipo de cuenta</label>
+      <ion-input id="profile-role" name="role" type="text" fill="outline" [value]="role" readonly></ion-input>
+
+      @if (errorMessage) {
+        <p class="feedback error" role="alert">{{ errorMessage }}</p>
+      }
+      @if (message) {
+        <p class="feedback success" role="status">{{ message }}</p>
+      }
+
+      <div class="actions">
+        <ion-button type="submit" [disabled]="isSaving">
+          <ion-icon slot="start" name="save-outline"></ion-icon>
+          {{ isSaving ? 'Guardando...' : 'Guardar cambios' }}
+        </ion-button>
+        <ion-button type="button" fill="outline" color="medium" (click)="cancel()">Cancelar</ion-button>
+      </div>
+    </form>
+  </main>
+</ion-content>
+
+<ion-modal [isOpen]="isMetadataModalOpen" (didDismiss)="closeMetadata()">
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Metadata de la imagen</ion-title>
+      <ion-buttons slot="end">
+        <ion-button (click)="closeMetadata()">Cerrar</ion-button>
+      </ion-buttons>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    <div class="metadata-content">
+      @if (metadataSections.length) {
+        @for (section of metadataSections; track section.title) {
+          <section class="metadata-section">
+            <h2>{{ section.title }}</h2>
+            <ion-list>
+              @for (item of section.items; track item.label) {
+                <ion-item>
+                  <ion-label>
+                    <strong>{{ item.label }}</strong>
+                    <span>{{ item.value }}</span>
+                  </ion-label>
+                </ion-item>
+              }
+            </ion-list>
+          </section>
+        }
+      } @else {
+        <p class="empty-metadata">La fotografía no contiene metadata EXIF disponible.</p>
+      }
+    </div>
+  </ion-content>
+</ion-modal>

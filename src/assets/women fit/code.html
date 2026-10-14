@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff2ee" />
+      <stop offset="50%" stop-color="#fee8e1" />
+      <stop offset="100%" stop-color="#e9fef9" />
+    </linearGradient>
+    <linearGradient id="circleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fedacf" />
+      <stop offset="100%" stop-color="#fcd3c7" />
+    </linearGradient>
+    <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a6358" />
+      <stop offset="100%" stop-color="#203b36" />
+    </linearGradient>
+    <linearGradient id="leafLightGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#67a193" />
+      <stop offset="100%" stop-color="#417367" />
+    </linearGradient>
+    <linearGradient id="coralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f08062" />
+      <stop offset="100%" stop-color="#e26d4f" />
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#203b36" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <!-- Base Soft Card Circle -->
+  <circle cx="160" cy="160" r="140" fill="url(#bgGrad)" />
+  <circle cx="160" cy="160" r="105" fill="url(#circleGrad)" opacity="0.65" />
+
+  <!-- Botanical foliage (left side) -->
+  <path d="M 120 260 C 100 230, 80 200, 75 160 C 95 175, 115 195, 125 220 Z" fill="url(#leafGrad)" />
+  <path d="M 100 250 C 70 230, 50 195, 45 155 C 65 170, 85 195, 95 225 Z" fill="url(#leafLightGrad)" opacity="0.85" />
+  
+  <!-- Little sprig leaves left -->
+  <ellipse cx="68" cy="170" rx="9" ry="5" transform="rotate(-30 68 170)" fill="#7cae9f" />
+  <ellipse cx="80" cy="190" rx="10" ry="6" transform="rotate(-25 80 190)" fill="#417367" />
+  <ellipse cx="94" cy="212" rx="11" ry="6" transform="rotate(-20 94 212)" fill="#30564d" />
+
+  <!-- Botanical foliage (right side) -->
+  <path d="M 200 260 C 220 230, 240 200, 245 160 C 225 175, 205 195, 195 220 Z" fill="url(#leafGrad)" />
+  <path d="M 220 250 C 250 230, 270 195, 275 155 C 255 170, 235 195, 225 225 Z" fill="url(#leafLightGrad)" opacity="0.85" />
+
+  <!-- Little sprig leaves right -->
+  <ellipse cx="252" cy="170" rx="9" ry="5" transform="rotate(30 252 170)" fill="#7cae9f" />
+  <ellipse cx="240" cy="190" rx="10" ry="6" transform="rotate(25 240 190)" fill="#417367" />
+  <ellipse cx="226" cy="212" rx="11" ry="6" transform="rotate(20 226 212)" fill="#30564d" />
+
+  <!-- Dynamic Active Woman (Stylized Fit Figure) -->
+  <g id="figure" filter="url(#softShadow)">
+    <!-- Back Leg (Leaping/Running bend) -->
+    <!-- Thigh -->
+    <path d="M 170 170 C 190 185, 225 205, 225 225 C 220 230, 205 225, 190 205 C 175 190, 165 178, 160 172 Z" fill="#b94a30" />
+    <!-- Shin/Foot -->
+    <path d="M 223 223 L 242 245 C 243 248, 237 252, 232 250 L 217 228 Z" fill="#20322f" />
+
+    <!-- Front Leg (Dynamic Leap forward/curved) -->
+    <path d="M 155 165 C 130 178, 105 210, 85 240 C 95 242, 115 230, 135 200 C 148 180, 158 170, 165 165 Z" fill="url(#coralGrad)" />
+    <!-- Front Foot -->
+    <path d="M 85 240 C 78 243, 72 242, 70 240 C 72 236, 78 234, 85 236 Z" fill="#20322f" />
+
+    <!-- Torso (White athletic top) -->
+    <path d="M 148 118 C 158 115, 168 118, 172 135 C 172 148, 166 168, 155 170 C 145 168, 142 150, 140 135 C 138 122, 142 118, 148 118 Z" fill="#ffffff" />
+
+    <!-- Left Arm Raised high (celebrating/energy) -->
+    <path d="M 142 125 C 130 110, 110 88, 98 75 C 94 77, 96 82, 104 94 C 114 108, 128 126, 138 132 Z" fill="#ffffff" />
+    <!-- Left Hand -->
+    <circle cx="95" cy="73" r="5" fill="#fcd0b6" />
+
+    <!-- Right Arm Raised high -->
+    <path d="M 168 125 C 180 110, 198 88, 210 75 C 214 77, 212 82, 204 94 C 194 108, 180 126, 172 132 Z" fill="#ffffff" />
+    <!-- Right Hand -->
+    <circle cx="213" cy="73" r="5" fill="#fcd0b6" />
+
+    <!-- Neck & Face -->
+    <path d="M 153 118 L 157 106 L 163 108 L 160 118 Z" fill="#fcd0b6" />
+    <ellipse cx="160" cy="102" rx="9" ry="11" fill="#fcd0b6" transform="rotate(10 160 102)" />
+
+    <!-- Flowing Hair (Dark Forest Teal) -->
+    <path d="M 152 95 C 142 85, 125 90, 118 105 C 112 120, 120 135, 132 138 C 138 132, 140 120, 146 112 C 150 105, 158 98, 165 96 C 170 94, 172 88, 168 85 C 160 82, 155 88, 152 95 Z" fill="#203b36" />
+  </g>
+
+  <!-- Subtle joyful energetic sparkles/dots in coral & emerald -->
+  <circle cx="90" cy="115" r="3.5" fill="#e26d4f" opacity="0.8" />
+  <circle cx="230" cy="110" r="3" fill="#e26d4f" opacity="0.8" />
+  <circle cx="160" cy="60" r="2.5" fill="#417367" opacity="0.7" />
+  <circle cx="240" cy="140" r="2" fill="#417367" opacity="0.7" />
+</svg>

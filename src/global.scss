@@ -1,4 +1,5 @@
 /* Global Ionic styles required by the Angular build. */
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap');
 @import "@ionic/angular/css/core.css";
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
@@ -7,10 +8,43 @@
 
 * {
   box-sizing: border-box;
+  font-family: "Google Sans", "Google Sans Flex", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 html,
 body {
   margin: 0;
   min-height: 100%;
+  background: #edf3ee;
+  font-family: "Google Sans", "Google Sans Flex", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-optical-sizing: auto;
+  font-variation-settings: "GRAD" 0;
+  overflow-x: hidden;
+}
+
+:root {
+  --ion-font-family: "Google Sans", "Google Sans Flex", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+ion-content {
+  --padding-bottom: env(safe-area-inset-bottom);
+}
+
+ion-tab-bar {
+  --background: #f8fbf8;
+  --border: 1px solid #d8e3de;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+ion-tab-button {
+  --color: #6d7e79;
+  --color-selected: #e26d4f;
+  min-width: 0;
 }

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Auth-Token');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -14,11 +14,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(405, ['ok' => false, 'message' => 'Método no permitido.']);
 }
-
+        
 const DB_HOST = '127.0.0.1';
 const DB_NAME = 'ionic_app';
 const DB_USER = 'root';
 const DB_PASSWORD = '';
+const AUTH_SECRET = 'pausa-local-auth-change-this-secret';
 
 $payload = json_decode(file_get_contents('php://input'), true);
 
@@ -35,7 +36,7 @@ if ($email === false || $password === '') {
 
 try {
     $pdo = new PDO(
-        'mysql:host=' . DB_HOST . ';port=3304;dbname=' . DB_NAME . ';charset=utf8mb4',
+        'mysql:host=' . DB_HOST . ';port=3306;dbname=' . DB_NAME . ';charset=utf8mb4',
         DB_USER,
         DB_PASSWORD,
         [
@@ -46,7 +47,7 @@ try {
     );
 
     $statement = $pdo->prepare(
-        'SELECT id, name, email, password_hash, is_active
+        'SELECT id, name, email, password_hash, role, is_active
          FROM users
          WHERE email = :email
          LIMIT 1'
@@ -65,11 +66,24 @@ try {
             'id' => (int) $user['id'],
             'name' => $user['name'],
             'email' => $user['email'],
+            'role' => $user['role'] === 'ADMIN' ? 'ADMIN' : 'USER',
         ],
+        'token' => createToken((int) $user['id'], $user['role']),
     ]);
 } catch (PDOException $exception) {
     error_log($exception->getMessage());
     respond(500, ['ok' => false, 'message' => 'No se pudo procesar el inicio de sesión.']);
+}
+
+function createToken(int $userId, string $role): string
+{
+    $payload = base64url(json_encode(['sub' => $userId, 'role' => $role, 'exp' => time() + 86400], JSON_THROW_ON_ERROR));
+    return $payload . '.' . base64url(hash_hmac('sha256', $payload, AUTH_SECRET, true));
+}
+
+function base64url(string $value): string
+{
+    return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
 }
 
 function respond(int $statusCode, array $body): never

@@ -1,0 +1,99 @@
+:host {
+  --ink: #20322f;
+  --muted: #6d7e79;
+  --line: #d8e3de;
+  --page: #edf3ee;
+  --brand: #e26d4f;
+  display: block;
+  color: var(--ink);
+}
+
+ion-content { --background: var(--page); }
+
+ion-toolbar {
+  --background: #f8fbf8;
+  --color: var(--ink);
+  --border-color: var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.container {
+  width: min(100% - 32px, 650px);
+  margin: 0 auto;
+  padding: 44px 0 72px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #c95439;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); }
+.intro { margin: 16px 0 28px; color: var(--muted); line-height: 1.5; }
+
+.profile-card,
+.form {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffdfa;
+  box-shadow: 0 16px 38px rgba(54, 78, 66, 0.08);
+}
+
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.avatar {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  place-items: center;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--brand), #f2aa59);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.photo { object-fit: cover; }
+.profile-card ion-button { margin-left: auto; }
+.profile-card ion-button + ion-button { margin-left: 0; }
+
+.form {
+  display: grid;
+  gap: 10px;
+  padding: clamp(20px, 5vw, 34px);
+}
+
+label { margin-top: 8px; font-size: 14px; font-weight: 700; }
+ion-input { --background: #f8fbf8; --border-color: var(--line); --border-radius: 9px; }
+
+.actions { display: flex; gap: 12px; margin-top: 16px; }
+.actions ion-button { flex: 1; --background: var(--brand); }
+.feedback { margin: 8px 0 0; font-size: 14px; }
+.error { color: #b13f35; }
+.success { color: #287154; }
+
+.metadata-content { padding: 20px 16px 32px; }
+.metadata-section { margin-bottom: 22px; }
+.metadata-section h2 { margin: 0 0 8px; font-size: 18px; }
+.metadata-section ion-list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.metadata-section ion-label { display: flex; flex-direction: column; gap: 4px; }
+.metadata-section ion-label strong { font-size: 14px; }
+.metadata-section ion-label span { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.empty-metadata { color: var(--muted); line-height: 1.5; }
+
+@media (max-width: 480px) {
+  .container { width: min(100% - 24px, 650px); padding-top: 28px; }
+  .profile-card { align-items: flex-start; flex-wrap: wrap; }
+  .profile-card ion-button { margin-left: 0; width: 100%; }
+  .actions { flex-direction: column; }
+}

@@ -1,17 +1,19 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular';
 import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { ApiConfigService } from '../services/api-config.service';
+import { ApiStatusComponent } from '../components/api-status/api-status.component';
 
 @Component({
   selector: 'app-login',
   templateUrl: 'login.page.html',
   styleUrls: ['login.page.scss'],
-  imports: [IonContent, FormsModule],
+  imports: [IonContent, FormsModule, ApiStatusComponent, RouterLink],
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly apiConfig = inject(ApiConfigService);
@@ -47,8 +49,8 @@ export class LoginPage {
 
     try {
       await this.apiConfig.setHost(this.serverIp);
-      await this.authService.login(this.email, this.password);
-      await this.router.navigateByUrl('/tabs/tab1', { replaceUrl: true });
+      const user = await this.authService.login(this.email, this.password);
+      await this.router.navigateByUrl(user.role === 'ADMIN' ? '/tabs/admin' : '/tabs/tab1', { replaceUrl: true });
     } catch (error) {
       this.errorMessage = error instanceof Error ? error.message : 'No se pudo iniciar sesión.';
     } finally {

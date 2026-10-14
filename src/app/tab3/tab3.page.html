@@ -23,17 +23,21 @@
       </div>
     </header>
 
+    <app-api-status></app-api-status>
+
     <section class="score-panel" aria-label="Puntaje compuesto de bienestar">
       <div><span class="meta-label">BIENESTAR DEL PERIODO</span><strong>{{ wellbeingScore === null ? '—' : wellbeingScore + '%' }}</strong></div>
       <span class="status">{{ isLoading ? 'Actualizando' : isOffline ? 'Copia local' : 'Datos sincronizados' }}</span>
-      <p>Combina energía, sueño y ánimo para darte una lectura rápida. Las gráficas muestran cada señal por separado.</p>
+      <p>Combina energía, sueño y ánimo para darte una lectura rápida de tu bienestar.</p>
     </section>
 
-    <section class="charts-grid" aria-label="Gráficas personales">
-      <article class="chart-card"><div #energyChart class="chart-container"></div></article>
-      <article class="chart-card"><div #sleepChart class="chart-container"></div></article>
-      <article class="chart-card"><div #studyChart class="chart-container"></div></article>
-      <article class="chart-card"><div #distributionChart class="chart-container"></div></article>
+    <section class="charts-grid" aria-label="Gráfica personal">
+      <article class="chart-card">
+        <div #wellbeingChart class="chart-container"></div>
+      </article>
+      <article class="chart-card">
+        <div #wellbeingHistogram class="chart-container histogram-container"></div>
+      </article>
     </section>
   </main>
 </ion-content>

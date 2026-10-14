@@ -1,8 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
-import axios, { AxiosError } from 'axios';
 import { Preferences } from '@capacitor/preferences';
 import { ApiConfigService } from './api-config.service';
+import { RestApiService } from './rest-api.service';
 
 const CACHE_PREFIX = 'wellness_history_';
 
@@ -31,16 +31,20 @@ interface ApiResponse {
   message?: string;
   id?: number;
   history?: Checkin[];
+  checkin?: Checkin;
 }
 
 @Injectable({ providedIn: 'root' })
 export class WellnessService {
+  private readonly storage = inject(Storage);
+  private readonly apiConfig = inject(ApiConfigService);
+  private readonly restApi = inject(RestApiService);
   private readonly storageReady: Promise<Storage>;
   readonly isOnline = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
   readonly isUsingCachedHistory = signal(false);
 
 
-  constructor(private readonly storage: Storage, private readonly apiConfig: ApiConfigService) {
+  constructor() {
     this.storageReady = this.storage.create();
     if (typeof window !== 'undefined') {
       window.addEventListener('online', this.handleOnline);
@@ -49,10 +53,24 @@ export class WellnessService {
   }
 
   async createCheckin(checkin: Checkin): Promise<number> {
-    const localId = Date.now();
+    let savedCheckin: Checkin = { ...checkin, id: Date.now(), created_at: new Date().toISOString() };
+    try {
+      await this.apiConfig.initialize();
+      const { value: token } = await Preferences.get({ key: 'auth_token' });
+      const response = await this.restApi.post<ApiResponse>('save_checkin.php', checkin, {
+        headers: this.authHeaders(token),
+      });
+      if (!response.ok || !response.id) {
+        throw new Error(response.message || 'No se pudo guardar el check-in.');
+      }
+      savedCheckin = { ...savedCheckin, id: response.id };
+    } catch (error) {
+      if (this.isOnline()) throw error;
+    }
+
     const storage = await this.storageReady;
-    await storage.set(String(localId), { ...checkin, id: localId, created_at: new Date().toISOString() });
-    return localId;
+    await storage.set(String(savedCheckin.id), savedCheckin);
+    return savedCheckin.id ?? 0;
   }
 
   async getAllCheckins(): Promise<Checkin[]> {
@@ -74,16 +92,50 @@ export class WellnessService {
   async updateCheckin(checkin: Checkin): Promise<Checkin> {
     if (checkin.id === undefined) throw new Error('El check-in necesita un id para actualizarse.');
 
-    const storage = await this.storageReady;
     const existingCheckin = await this.getCheckinById(checkin.id);
     if (!existingCheckin) throw new Error('No se encontró el check-in que se quiere actualizar.');
-
-    const updatedCheckin = { ...existingCheckin, ...checkin, id: checkin.id };
+    this.validateCheckin(checkin);
+    await this.apiConfig.initialize();
+    const { value: token } = await Preferences.get({ key: 'auth_token' });
+    const response = await this.restApi.put<ApiResponse>('update_checkin.php', checkin, {
+      headers: this.authHeaders(token),
+    });
+    if (!response.ok || !response.checkin) {
+      throw new Error(response.message || 'No se pudo actualizar el check-in.');
+    }
+    const updatedCheckin = response.checkin;
+    const storage = await this.storageReady;
     await storage.set(String(checkin.id), updatedCheckin);
     return updatedCheckin;
   }
 
+  async patchCheckin(id: number, changes: Partial<Checkin>): Promise<Checkin> {
+    if (!Number.isInteger(id) || id < 1 || Object.keys(changes).length === 0) {
+      throw new Error('Indica un check-in y al menos un campo para actualizar.');
+    }
+    await this.apiConfig.initialize();
+    const { value: token } = await Preferences.get({ key: 'auth_token' });
+    const response = await this.restApi.patch<ApiResponse, Partial<Checkin>>('update_checkin.php', {
+      id,
+      ...changes,
+    }, { headers: this.authHeaders(token) });
+    if (!response.ok || !response.checkin) {
+      throw new Error(response.message || 'No se pudo actualizar parcialmente el check-in.');
+    }
+    const storage = await this.storageReady;
+    await storage.set(String(id), response.checkin);
+    return response.checkin;
+  }
+
   async deleteCheckin(id: number): Promise<void> {
+    if (!Number.isInteger(id) || id < 1) throw new Error('El check-in necesita un id válido para eliminarse.');
+    await this.apiConfig.initialize();
+    const { value: token } = await Preferences.get({ key: 'auth_token' });
+    const response = await this.restApi.delete<ApiResponse>('delete_checkin.php', {
+      params: { id },
+      headers: this.authHeaders(token),
+    });
+    if (!response.ok) throw new Error(response.message || 'No se pudo eliminar el check-in.');
     const storage = await this.storageReady;
     await storage.remove(String(id));
   }
@@ -100,14 +152,16 @@ export class WellnessService {
 
     try {
       await this.apiConfig.initialize();
-      const response = await axios.get<ApiResponse>(this.apiConfig.endpoint('checkin_history.php'), {
-        params: { user_id: userId, from, to },
-        timeout: 2000,
+      const { value: token } = await Preferences.get({ key: 'auth_token' });
+      const response = await this.restApi.get<ApiResponse>('checkin_history.php', { user_id: userId, from, to }, {
+        headers: this.authHeaders(token),
       });
-      if (!response.data.ok) throw new Error(response.data.message || 'No se pudo cargar el historial.');
-      const history = response.data.history ?? [];
-      await this.saveCachedHistory(userId, history);
+      if (!response.ok) throw new Error(response.message || 'No se pudo cargar el historial.');
+      const history = Array.isArray(response.history) ? response.history : [];
       this.isUsingCachedHistory.set(false);
+      void this.saveCachedHistory(userId, history).catch((cacheError: unknown) => {
+        console.warn('No se pudo actualizar la caché del historial.', cacheError);
+      });
       return history;
     } catch (error) {
       const cachedHistory = await this.readCachedHistory(userId);
@@ -115,7 +169,7 @@ export class WellnessService {
         this.isUsingCachedHistory.set(true);
         return cachedHistory;
       }
-      throw new Error(this.extractErrorMessage(error));
+      throw error instanceof Error ? error : new Error('No se pudo cargar el historial.');
     }
   }
 
@@ -140,12 +194,17 @@ export class WellnessService {
   private readonly handleOnline = (): void => this.isOnline.set(true);
   private readonly handleOffline = (): void => this.isOnline.set(false);
 
-  private extractErrorMessage(error: unknown): string {
-    if (axios.isAxiosError(error)) {
-      const axiosError = error as AxiosError<ApiResponse>;
-      if (axiosError.response?.data?.message) return axiosError.response.data.message;
-      if (axiosError.code === 'ERR_NETWORK') return 'No se pudo conectar con el servidor. Se mostrará el historial local.';
+  private authHeaders(token: string | null): Record<string, string> {
+    return token ? { Authorization: `Bearer ${token}`, 'X-Auth-Token': token } : {};
+  }
+
+  private validateCheckin(checkin: Checkin): void {
+    if (!['high', 'medium', 'low'].includes(checkin.energy)
+      || !Number.isInteger(checkin.mood) || checkin.mood < 1 || checkin.mood > 5
+      || !Number.isInteger(checkin.stress_level) || checkin.stress_level < 1 || checkin.stress_level > 5
+      || !Number.isInteger(checkin.movement_minutes) || checkin.movement_minutes < 0
+      || !Number.isInteger(checkin.focus_level) || checkin.focus_level < 1 || checkin.focus_level > 5) {
+      throw new Error('Revisa los campos del check-in.');
     }
-    return error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
   }
 }
