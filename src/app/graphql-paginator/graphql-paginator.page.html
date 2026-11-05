@@ -1,0 +1,387 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Explorador GraphQL (5,000+ Datos)</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content pullingText="Desliza para recargar desde GraphQL"></ion-refresher-content>
+  </ion-refresher>
+
+  <main class="paginator-page">
+    <!-- Cabecera y Puertos Estáticos -->
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">CONSULTA PAGINADA · APOLLO SERVER + MYSQL</p>
+        <h1>Paginador GraphQL</h1>
+        <p>
+          Exploración optimizada con <code>LIMIT</code> y <code>OFFSET</code> para más de 5,000 registros en tiempo real.
+        </p>
+      </div>
+
+      <div class="ports-summary">
+        <div class="port-pill graphql-pill">
+          <span class="dot"></span>
+          <div>
+            <small>PUERTO GRAPHQL ESTÁTICO ({{ graphqlPort }})</small>
+            <strong>{{ graphqlEndpoint }}</strong>
+          </div>
+        </div>
+        <div class="port-pill xampp-pill">
+          <span class="dot"></span>
+          <div>
+            <small>PUERTO XAMPP ESTÁTICO ({{ xamppPort }})</small>
+            <strong>{{ xamppEndpoint }}</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <app-network-status></app-network-status>
+    <app-api-status></app-api-status>
+
+    @if (graphqlService.isUsingCache()) {
+      <div style="background: rgba(255, 165, 2, 0.14); border: 1px solid rgba(255, 165, 2, 0.45); color: #b35900; border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 0.85rem; font-weight: 500;" role="status">
+        <strong>Modo de respaldo local activo:</strong> No fue posible conectar con el servidor GraphQL; estás consultando y filtrando los últimos registros almacenados en la caché temporal del dispositivo.
+      </div>
+    }
+
+    <!-- Selector de Dataset (Usuarios 5,000 vs Check-ins 5,000+) -->
+    <section class="dataset-bar" aria-label="Selección de colección GraphQL">
+      <div class="mode-tabs">
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="mode === 'users'"
+          (click)="switchMode('users')"
+        >
+          <ion-icon name="people-outline"></ion-icon>
+          <span>Usuarios (5,000+)</span>
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="mode === 'checkins'"
+          (click)="switchMode('checkins')"
+        >
+          <ion-icon name="heart-outline"></ion-icon>
+          <span>Wellness Check-ins (5,000+)</span>
+        </button>
+      </div>
+
+      <!-- KPIs rápidos -->
+      <div class="kpi-strip">
+        <article class="kpi">
+          <span>Total en BD</span>
+          <strong>{{ totalRecords | number }}</strong>
+        </article>
+        <article class="kpi">
+          <span>Mostrando</span>
+          <strong>{{ rangeStart | number }}–{{ rangeEnd | number }}</strong>
+        </article>
+        <article class="kpi">
+          <span>Página</span>
+          <strong>{{ currentPage }} / {{ totalPages }}</strong>
+        </article>
+        <article class="kpi">
+          <span>Latencia</span>
+          <strong>{{ responseTimeMs }} ms</strong>
+        </article>
+      </div>
+    </section>
+
+    <!-- Barra de búsqueda, filtros y tamaño de página -->
+    <section class="controls-card" aria-label="Filtros y configuración de página">
+      <form class="search-form" (ngSubmit)="onSearchSubmit()">
+        <div class="search-input-wrap">
+          <ion-icon name="search-outline"></ion-icon>
+          <input
+            type="search"
+            name="searchQuery"
+            [(ngModel)]="searchQuery"
+            [placeholder]="mode === 'users' ? 'Buscar entre 5,000 usuarios por nombre o correo...' : 'Buscar check-ins por nombre, correo o nota...'"
+          />
+        </div>
+        <button type="submit" class="btn-search">Buscar</button>
+        @if (searchQuery || roleFilter || energyFilter) {
+          <button type="button" class="btn-clear" (click)="clearFilters()">
+            <ion-icon name="close-circle-outline"></ion-icon>
+            Limpiar
+          </button>
+        }
+      </form>
+
+      <div class="filter-row">
+        @if (mode === 'users') {
+          <div class="filter-group">
+            <label for="roleSelect">Rol:</label>
+            <select id="roleSelect" [(ngModel)]="roleFilter" (ngModelChange)="onFilterChange()">
+              <option value="">Todos los roles</option>
+              <option value="USER">USER</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+        } @else {
+          <div class="filter-group">
+            <label for="energySelect">Energía:</label>
+            <select id="energySelect" [(ngModel)]="energyFilter" (ngModelChange)="onFilterChange()">
+              <option value="">Todas las energías</option>
+              <option value="high">Alta (high)</option>
+              <option value="medium">Media (medium)</option>
+              <option value="low">Baja (low)</option>
+            </select>
+          </div>
+        }
+
+        <div class="filter-group">
+          <label for="pageSizeSelect">Filas por página (LIMIT):</label>
+          <select id="pageSizeSelect" [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)">
+            @for (size of pageSizes; track size) {
+              <option [ngValue]="size">{{ size }} registros</option>
+            }
+          </select>
+        </div>
+
+        <div class="jump-group">
+          <label for="jumpPage">Ir a pág:</label>
+          <input
+            id="jumpPage"
+            type="number"
+            min="1"
+            [max]="totalPages"
+            [(ngModel)]="jumpPageInput"
+            (keyup.enter)="jumpToPage()"
+            placeholder="#"
+          />
+          <button type="button" (click)="jumpToPage()">Ir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paginador Superior -->
+    <nav class="paginator-bar" aria-label="Paginación superior">
+      <div class="paginator-info">
+        <span>OFFSET: <code>{{ currentOffset }}</code> · LIMIT: <code>{{ pageSize }}</code></span>
+      </div>
+      <div class="paginator-buttons">
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage <= 1 || isLoading"
+          (click)="goToPage(1)"
+          title="Primera página"
+        >
+          <ion-icon name="play-skip-back-outline"></ion-icon>
+        </button>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage <= 1 || isLoading"
+          (click)="goToPage(currentPage - 1)"
+          title="Página anterior"
+        >
+          <ion-icon name="chevron-back-outline"></ion-icon>
+          <span>Anterior</span>
+        </button>
+
+        @for (p of visiblePages; track p) {
+          <button
+            type="button"
+            class="page-num"
+            [class.current]="p === currentPage"
+            [disabled]="isLoading"
+            (click)="goToPage(p)"
+          >
+            {{ p }}
+          </button>
+        }
+
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage >= totalPages || isLoading"
+          (click)="goToPage(currentPage + 1)"
+          title="Página siguiente"
+        >
+          <span>Siguiente</span>
+          <ion-icon name="chevron-forward-outline"></ion-icon>
+        </button>
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="currentPage >= totalPages || isLoading"
+          (click)="goToPage(totalPages)"
+          title="Última página"
+        >
+          <ion-icon name="play-skip-forward-outline"></ion-icon>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Estado de Carga / Error / Tabla de Datos -->
+    @if (isLoading) {
+      <div class="state-box">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Consultando página {{ currentPage }} en GraphQL (puerto {{ graphqlPort }})...</p>
+      </div>
+    } @else if (errorMessage) {
+      <div class="state-box error-box" role="alert">
+        <p>{{ errorMessage }}</p>
+        <ion-button fill="outline" (click)="refresh()">
+          <ion-icon slot="start" name="refresh-outline"></ion-icon>
+          Reintentar conexión GraphQL
+        </ion-button>
+      </div>
+    } @else if (mode === 'users') {
+      <section class="data-panel" aria-label="Tabla paginada de usuarios">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th># ID</th>
+                <th>Nombre</th>
+                <th>Correo electrónico</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Registro</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of users; track user.id) {
+                <tr>
+                  <td class="id-col">#{{ user.id }}</td>
+                  <td class="primary-col">{{ user.name }}</td>
+                  <td class="mono-col">{{ user.email }}</td>
+                  <td>
+                    <span class="badge" [class.badge-admin]="user.role === 'ADMIN'">
+                      {{ user.role }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="status-pill" [class.active]="user.is_active">
+                      {{ user.is_active ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td>{{ formatDate(user.created_at) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-row">No se encontraron usuarios con esos filtros.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <section class="data-panel" aria-label="Tabla paginada de check-ins">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th># ID</th>
+                <th>Usuario</th>
+                <th>Energía</th>
+                <th>Ánimo / Estrés / Enfoque</th>
+                <th>Movimiento</th>
+                <th>Nota</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of checkins; track item.id) {
+                <tr>
+                  <td class="id-col">#{{ item.id }}</td>
+                  <td class="primary-col">
+                    {{ item.name || 'Usuario #' + item.user_id }}
+                    <small>{{ item.email }}</small>
+                  </td>
+                  <td>
+                    <span
+                      class="energy-tag"
+                      [class.high]="item.energy === 'high'"
+                      [class.medium]="item.energy === 'medium'"
+                      [class.low]="item.energy === 'low'"
+                    >
+                      {{ energyLabel(item.energy) }}
+                    </span>
+                  </td>
+                  <td>
+                    <strong>{{ item.mood }}/5</strong> ánimo ·
+                    <span>{{ item.stress_level }}/5 estrés</span> ·
+                    <span>{{ item.focus_level }}/5 enfoque</span>
+                  </td>
+                  <td>{{ item.movement_minutes }} min</td>
+                  <td class="note-col">{{ item.note || '—' }}</td>
+                  <td>{{ formatDate(item.created_at) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty-row">No se encontraron check-ins con esos filtros.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- Paginador Inferior -->
+    @if (!isLoading && !errorMessage && totalRecords > 0) {
+      <nav class="paginator-bar bottom-bar" aria-label="Paginación inferior">
+        <div class="paginator-info">
+          <span>Mostrando {{ rangeStart | number }} a {{ rangeEnd | number }} de {{ totalRecords | number }} registros</span>
+        </div>
+        <div class="paginator-buttons">
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage <= 1"
+            (click)="goToPage(1)"
+          >
+            <ion-icon name="play-skip-back-outline"></ion-icon>
+          </button>
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage <= 1"
+            (click)="goToPage(currentPage - 1)"
+          >
+            <ion-icon name="chevron-back-outline"></ion-icon>
+            <span>Anterior</span>
+          </button>
+
+          @for (p of visiblePages; track p) {
+            <button
+              type="button"
+              class="page-num"
+              [class.current]="p === currentPage"
+              (click)="goToPage(p)"
+            >
+              {{ p }}
+            </button>
+          }
+
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage >= totalPages"
+            (click)="goToPage(currentPage + 1)"
+          >
+            <span>Siguiente</span>
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+          </button>
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage >= totalPages"
+            (click)="goToPage(totalPages)"
+          >
+            <ion-icon name="play-skip-forward-outline"></ion-icon>
+          </button>
+        </div>
+      </nav>
+    }
+  </main>
+</ion-content>

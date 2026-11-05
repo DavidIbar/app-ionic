@@ -23,11 +23,12 @@
       </div>
       <span class="record-count">{{ activityCount }} actividades</span>
     </div>
+    <app-network-status></app-network-status>
     <p>Todo lo que has registrado sobre tu bienestar y tus sesiones de estudio.</p>
     @if (isOffline) {
-      <ion-note class="offline-note">
+      <ion-note class="offline-note" role="status">
         <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
-        Mostrando el último historial guardado en el dispositivo.
+        Modo sin conexión activo: mostrando el historial almacenado en la caché local del dispositivo.
       </ion-note>
     }
   </section>
@@ -58,7 +59,12 @@
           <div class="activity-icon wellness-icon"><ion-icon name="heart-outline" aria-hidden="true"></ion-icon></div>
           <div class="activity-body">
             <div class="activity-topline">
-              <span class="activity-type">Wellness check-in</span>
+              <span class="activity-type">
+                Wellness check-in
+                @if (record._synced === false) {
+                  · <strong style="color: #d63031;">Pendiente de sincronizar</strong>
+                }
+              </span>
               <time>{{ formatRelativeDate(record.created_at) }}</time>
             </div>
             <strong>{{ wellnessSummary(record) }}</strong>

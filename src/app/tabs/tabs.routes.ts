@@ -29,6 +29,14 @@ export const routes: Routes = [
         loadComponent: () => import('../tab3/tab3.page').then((m) => m.Tab3Page),
       },
       {
+        path: 'pausas-activas',
+        loadComponent: () => import('../pausas-activas/pausas-activas.page').then((m) => m.PausasActivasPage),
+      },
+      {
+        path: 'graphql',
+        loadComponent: () => import('../graphql-paginator/graphql-paginator.page').then((m) => m.GraphqlPaginatorPage),
+      },
+      {
         path: 'origen-datos',
         loadComponent: () => import('../data-source/data-source.page').then((m) => m.DataSourcePage),
       },

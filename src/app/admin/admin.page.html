@@ -16,6 +16,12 @@
       <h1>Vista general</h1>
       <p>Usuarios, registros de Wellness y Study Performance en un solo lugar.</p>
     </header>
+    <app-network-status></app-network-status>
+    @if (adminService.isUsingCache()) {
+      <p style="background: rgba(255, 165, 2, 0.14); border: 1px solid rgba(255, 165, 2, 0.45); color: #b35900; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; margin: 8px 0;" role="status">
+        Mostrando el último respaldo en caché del panel administrativo (Modo sin conexión).
+      </p>
+    }
     @if (apiStatus.lastRequest(); as request) {
       <section class="api-status" [class.error-status]="request.state === 'error'" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>

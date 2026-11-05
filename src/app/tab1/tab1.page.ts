@@ -43,6 +43,7 @@ import {
 
 import { Checkin, WellnessService } from '../services/wellness.service';
 import { ApiStatusComponent } from '../components/api-status/api-status.component';
+import { NetworkStatusComponent } from '../components/network-status/network-status.component';
 
 @Component({
   selector: 'app-tab1',
@@ -62,6 +63,7 @@ import { ApiStatusComponent } from '../components/api-status/api-status.componen
     IonModal,
     IonButtons,
     ApiStatusComponent,
+    NetworkStatusComponent,
   ],
 })
 export class Tab1Page implements OnInit {
@@ -166,6 +168,10 @@ export class Tab1Page implements OnInit {
       this.profileEmail = user.email;
     }
 
+    this.wellnessService.networkService.onReconnect(async () => {
+      await this.loadSurveys();
+    });
+
     await this.loadSurveys();
   }
 
@@ -211,7 +217,14 @@ export class Tab1Page implements OnInit {
       if (this.editingId !== null) {
         const updatedCheckin = await this.wellnessService.updateCheckin({ ...this.survey, id: this.editingId });
         this.surveys = this.surveys.map((survey) => survey.id === this.editingId ? updatedCheckin : survey);
-        this.showSuccess('Encuesta actualizada', 'Los cambios se guardaron correctamente.');
+        if (updatedCheckin._synced === false) {
+          this.showSuccess(
+            'Actualizado en caché local',
+            'Sin conexión al servidor: tus cambios se guardaron en el dispositivo y se sincronizarán al recuperar la red.'
+          );
+        } else {
+          this.showSuccess('Encuesta actualizada', 'Los cambios se guardaron y sincronizaron correctamente.');
+        }
         this.cancelEdit();
         await this.loadSurveys();
         return;
@@ -223,10 +236,17 @@ export class Tab1Page implements OnInit {
         this.surveys = [savedSurvey, ...this.surveys.filter((survey) => survey.id !== id)];
       }
 
-      this.showSuccess(
-        'Encuesta enviada',
-        `La encuesta se guardó correctamente. ID: ${id}`
-      );
+      if (savedSurvey?._synced === false) {
+        this.showSuccess(
+          'Guardado en modo sin conexión',
+          `No hay conexión con el servidor. Tu check-in se guardó temporalmente en el dispositivo (ID local: ${id}) y se enviará automáticamente al reconectar.`
+        );
+      } else {
+        this.showSuccess(
+          'Encuesta enviada',
+          `La encuesta se guardó y sincronizó correctamente con el servidor. ID: ${id}`
+        );
+      }
 
       /*
       | Limpiar formulario

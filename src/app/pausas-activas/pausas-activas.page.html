@@ -1,0 +1,215 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Pausa / Pausas activas</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="pausas-page">
+    <header class="page-header">
+      <div class="eyebrow">BIENESTAR INTERACTIVO</div>
+      <h1>Pausas activas para recargar tu energía.</h1>
+      <p class="intro">
+        Elige un ejercicio breve y sigue la guía animada para relajar tu respiración, liberar tensión postural o descansar la vista.
+      </p>
+      <div class="motivation">
+        <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+        <span>Un minuto de pausa consciente transforma tu concentración.</span>
+      </div>
+    </header>
+
+    <section class="exercise-selector" aria-label="Tipos de ejercicios de pausa activa">
+      @for (exercise of exercises; track exercise.id) {
+        <button
+          type="button"
+          class="exercise-tab"
+          [class.active]="selectedExercise.id === exercise.id"
+          [attr.aria-pressed]="selectedExercise.id === exercise.id"
+          (click)="selectExercise(exercise)"
+        >
+          <span class="tab-icon" aria-hidden="true">
+            <ion-icon [name]="exercise.icon"></ion-icon>
+          </span>
+          <span class="tab-copy">
+            <strong>{{ exercise.title }}</strong>
+            <small>{{ exercise.eyebrow }}</small>
+          </span>
+        </button>
+      }
+    </section>
+
+    <section class="interactive-panel" aria-live="polite">
+      <div class="panel-top">
+        <div>
+          <span class="eyebrow">{{ selectedExercise.eyebrow }}</span>
+          <h2>{{ selectedExercise.title }}</h2>
+          <p class="exercise-description">{{ selectedExercise.description }}</p>
+        </div>
+        <span class="status-badge" [attr.data-status]="status">
+          {{ statusBadgeText }}
+        </span>
+      </div>
+
+      <div class="visualizer-stage">
+        <div
+          class="breathing-arena"
+          [class.exercise-breathing]="selectedExercise.id === 'breathing'"
+          [class.exercise-stretching]="selectedExercise.id === 'stretching'"
+          [class.exercise-visual]="selectedExercise.id === 'visual'"
+          [class.is-running]="status === 'running'"
+          [class.is-paused]="status === 'paused'"
+          [class.is-completed]="status === 'completed'"
+          [class.reduced-motion]="prefersReducedMotion"
+          [attr.data-phase]="breathPhase"
+        >
+          <svg
+            class="progress-ring"
+            viewBox="0 0 240 240"
+            role="img"
+            [attr.aria-label]="'Tiempo restante: ' + formattedTime"
+          >
+            <circle
+              class="progress-ring-track"
+              cx="120"
+              cy="120"
+              [attr.r]="ringRadius"
+            ></circle>
+            <circle
+              class="progress-ring-bar"
+              cx="120"
+              cy="120"
+              [attr.r]="ringRadius"
+              [style.strokeDasharray]="ringCircumference"
+              [style.strokeDashoffset]="progressOffset"
+            ></circle>
+          </svg>
+
+          <div class="pulse-halo" aria-hidden="true"></div>
+
+          <div class="interactive-circle">
+            <ion-icon
+              class="circle-icon"
+              [name]="status === 'completed' ? 'checkmark-circle-outline' : selectedExercise.icon"
+              aria-hidden="true"
+            ></ion-icon>
+            <span class="phase-label">{{ activePromptTitle }}</span>
+            <time class="timer-readout" [attr.datetime]="'PT' + remainingSeconds + 'S'">
+              {{ formattedTime }}
+            </time>
+            @if (status === 'running' || status === 'paused') {
+              <span class="phase-counter">
+                Fase: {{ currentPhaseSecondsLeft }} s
+              </span>
+            }
+          </div>
+        </div>
+
+        <div class="guidance-box">
+          <div class="phase-pills" aria-label="Fases del ejercicio">
+            @for (step of selectedExercise.steps; track step.title; let i = $index) {
+              <span
+                class="phase-pill"
+                [class.active]="(status === 'running' || status === 'paused') && currentStepIndex === i"
+              >
+                {{ step.title }} · {{ step.durationSeconds }}s
+              </span>
+            }
+          </div>
+
+          <h3 class="prompt-heading">{{ activePromptTitle }}</h3>
+          <p class="prompt-text">{{ activePromptInstruction }}</p>
+        </div>
+      </div>
+
+      @if (status === 'completed') {
+        <div class="completion-banner" role="status">
+          <div class="completion-icon" aria-hidden="true">
+            <ion-icon name="checkmark-circle-outline"></ion-icon>
+          </div>
+          <div class="completion-copy">
+            <strong>¡Felicidades! Completaste tu pausa de {{ selectedExercise.title | lowercase }}.</strong>
+            <p>{{ selectedExercise.benefit }}</p>
+          </div>
+          <ion-button class="repeat-btn" (click)="repeatExercise()">
+            <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+            Repetir ejercicio
+          </ion-button>
+        </div>
+      }
+
+      <div class="timer-controls" role="group" aria-label="Controles del temporizador">
+        @if (status === 'idle') {
+          <button type="button" class="control-btn primary-btn" (click)="startExercise()">
+            <ion-icon name="play-outline" aria-hidden="true"></ion-icon>
+            <span>Iniciar</span>
+          </button>
+        }
+
+        @if (status === 'running') {
+          <button type="button" class="control-btn pause-btn" (click)="pauseExercise()">
+            <ion-icon name="pause-outline" aria-hidden="true"></ion-icon>
+            <span>Pausar</span>
+          </button>
+        }
+
+        @if (status === 'paused') {
+          <button type="button" class="control-btn primary-btn" (click)="resumeExercise()">
+            <ion-icon name="play-outline" aria-hidden="true"></ion-icon>
+            <span>Reanudar</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="control-btn secondary-btn"
+          [disabled]="status === 'idle' && remainingSeconds === totalSeconds"
+          (click)="resetExercise()"
+        >
+          <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+          <span>Reiniciar</span>
+        </button>
+
+        <button
+          type="button"
+          class="control-btn secondary-btn"
+          [attr.aria-pressed]="soundEnabled"
+          (click)="toggleSound()"
+        >
+          <ion-icon [name]="soundEnabled ? 'volume-high-outline' : 'volume-mute-outline'" aria-hidden="true"></ion-icon>
+          <span>{{ soundEnabled ? 'Sonido ON' : 'Silencio' }}</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="steps-section" aria-label="Guía paso a paso del ejercicio">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">GUÍA PASO A PASO</span>
+          <h2>Instrucciones de {{ selectedExercise.title | lowercase }}</h2>
+        </div>
+        <span class="duration-chip">
+          <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+          Duración total: {{ formattedTime }}
+        </span>
+      </div>
+
+      <div class="steps-grid">
+        @for (step of selectedExercise.steps; track step.title; let idx = $index) {
+          <article
+            class="step-card"
+            [class.active-step]="(status === 'running' || status === 'paused') && currentStepIndex === idx"
+          >
+            <div class="step-header">
+              <span class="step-number">{{ idx + 1 }}</span>
+              <div>
+                <h3>{{ step.title }}</h3>
+                <span class="step-duration">{{ step.durationSeconds }} segundos</span>
+              </div>
+            </div>
+            <p>{{ step.instruction }}</p>
+          </article>
+        }
+      </div>
+    </section>
+  </main>
+</ion-content>

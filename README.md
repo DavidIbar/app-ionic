@@ -264,7 +264,7 @@ Métodos disponibles:
 | `updateCheckin(checkin)` | Actualiza un registro existente que tenga `id`. |
 | `deleteCheckin(id)` | Elimina un registro local por id. |
 
-La fuente remota es MySQL. Las operaciones de editar y eliminar conservan actualmente el comportamiento local; no deben considerarse sincronización remota hasta implementar endpoints específicos.
+La fuente remota es MySQL (`ionic_app`). Todas las operaciones CRUD (`Create`, `Read`, `Update`, `Delete`) están conectadas al backend PHP REST y cuentan con respaldo local y cola de sincronización offline (`syncPendingCheckins()`). Consulta [`ENDPOINTS_AND_AI_LOGBOOK_V2.md`](ENDPOINTS_AND_AI_LOGBOOK_V2.md) para la documentación oficial de endpoints y bitácora de IA (en inglés) de la Versión 2.0.
 
 ## Flujo dentro de Angular
 

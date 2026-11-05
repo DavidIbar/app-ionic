@@ -23,12 +23,18 @@
       </div>
     </header>
 
+    <app-network-status></app-network-status>
     <app-api-status></app-api-status>
 
     <section class="score-panel" aria-label="Puntaje compuesto de bienestar">
       <div><span class="meta-label">BIENESTAR DEL PERIODO</span><strong>{{ wellbeingScore === null ? '—' : wellbeingScore + '%' }}</strong></div>
-      <span class="status">{{ isLoading ? 'Actualizando' : isOffline ? 'Copia local' : 'Datos sincronizados' }}</span>
-      <p>Combina energía, sueño y ánimo para darte una lectura rápida de tu bienestar.</p>
+      <span class="status">{{ isLoading ? 'Actualizando' : isOffline ? 'Copia local (Caché)' : 'Datos sincronizados' }}</span>
+      <p>
+        Combina energía, sueño y ánimo para darte una lectura rápida de tu bienestar.
+        @if (isOffline) {
+          <strong> (Mostrando estadísticas calculadas con tu historial en caché local).</strong>
+        }
+      </p>
     </section>
 
     <section class="charts-grid" aria-label="Gráfica personal">

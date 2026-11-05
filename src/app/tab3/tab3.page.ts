@@ -1,11 +1,12 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
-import { IonButtons, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButtons, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ViewWillEnter } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { informationCircleOutline } from 'ionicons/icons';
 import * as d3 from 'd3';
 import { AuthService } from '../services/auth.service';
 import { Checkin, WellnessService } from '../services/wellness.service';
 import { ApiStatusComponent } from '../components/api-status/api-status.component';
+import { NetworkStatusComponent } from '../components/network-status/network-status.component';
 
 type Range = 7 | 14 | 30;
 
@@ -13,9 +14,9 @@ type Range = 7 | 14 | 30;
   selector: 'app-tab3',
   templateUrl: 'tab3.page.html',
   styleUrls: ['tab3.page.scss'],
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonIcon, ApiStatusComponent],
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonButtons, IonIcon, ApiStatusComponent, NetworkStatusComponent],
 })
-export class Tab3Page implements AfterViewInit, OnDestroy {
+export class Tab3Page implements AfterViewInit, OnDestroy, ViewWillEnter {
   @ViewChild('wellbeingChart', { static: true }) private readonly wellbeingChart!: ElementRef<HTMLDivElement>;
   @ViewChild('wellbeingHistogram', { static: true }) private readonly wellbeingHistogram!: ElementRef<HTMLDivElement>;
 
@@ -31,16 +32,27 @@ export class Tab3Page implements AfterViewInit, OnDestroy {
   constructor() { addIcons({ informationCircleOutline }); }
 
   async ngAfterViewInit(): Promise<void> {
+    this.wellnessService.networkService.onReconnect(async () => {
+      await this.loadData();
+    });
+    await this.loadData();
+  }
+
+  async ionViewWillEnter(): Promise<void> {
+    await this.loadData();
+  }
+
+  private async loadData(): Promise<void> {
     const user = this.authService.currentUser() ?? await this.authService.restoreSession();
     if (!user) { this.isLoading = false; return; }
     this.history = await this.wellnessService.getCachedHistory(user.id);
     this.renderCharts();
     try {
       this.history = await this.wellnessService.getHistory(user.id, this.dateFromRange());
-      this.isOffline = this.wellnessService.isUsingCachedHistory();
+      this.isOffline = this.wellnessService.isUsingCachedHistory() || !this.wellnessService.isOnline();
       this.renderCharts();
     } catch {
-      this.isOffline = this.history.length > 0;
+      this.isOffline = this.history.length > 0 || !this.wellnessService.isOnline();
     } finally {
       this.isLoading = false;
     }
@@ -57,7 +69,7 @@ export class Tab3Page implements AfterViewInit, OnDestroy {
     if (!user) return;
     try {
       this.history = await this.wellnessService.getHistory(user.id, this.dateFromRange());
-      this.isOffline = this.wellnessService.isUsingCachedHistory();
+      this.isOffline = this.wellnessService.isUsingCachedHistory() || !this.wellnessService.isOnline();
       this.renderCharts();
     } catch { this.isOffline = true; }
   }

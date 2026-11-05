@@ -4,7 +4,7 @@ import { IonContent } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { ApiConfigService } from '../services/api-config.service';
+import { ApiConfigService, STATIC_GRAPHQL_PORT, STATIC_XAMPP_PORT } from '../services/api-config.service';
 import { ApiStatusComponent } from '../components/api-status/api-status.component';
 
 @Component({
@@ -19,6 +19,8 @@ export class LoginPage implements OnInit {
   private readonly apiConfig = inject(ApiConfigService);
 
   public serverIp = '';
+  public readonly xamppPort = STATIC_XAMPP_PORT;
+  public readonly graphqlPort = STATIC_GRAPHQL_PORT;
   public email = '';
   public password = '';
   public isSubmitting = false;
@@ -26,7 +28,17 @@ export class LoginPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.apiConfig.initialize();
-    this.serverIp = this.apiConfig.getHost();
+    this.serverIp = this.apiConfig.getHost() || 'localhost';
+  }
+
+  get xamppEndpointPreview(): string {
+    const host = (this.serverIp || 'localhost').trim();
+    return `http://${host}:${this.xamppPort}/ionic_api/`;
+  }
+
+  get graphqlEndpointPreview(): string {
+    const host = (this.serverIp || 'localhost').trim();
+    return `http://${host}:${this.graphqlPort}/graphql`;
   }
 
   focusField(field: 'email' | 'password' | 'submit' | 'ip'): void {
@@ -48,7 +60,11 @@ export class LoginPage implements OnInit {
     this.isSubmitting = true;
 
     try {
-      await this.apiConfig.setHost(this.serverIp);
+      await this.apiConfig.setConfig({
+        host: this.serverIp,
+        port: this.xamppPort,
+        graphqlPort: this.graphqlPort,
+      });
       const user = await this.authService.login(this.email, this.password);
       await this.router.navigateByUrl(user.role === 'ADMIN' ? '/tabs/admin' : '/tabs/tab1', { replaceUrl: true });
     } catch (error) {

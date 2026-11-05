@@ -12,6 +12,7 @@
 	},
 	"packageClassList": [
 		"BluetoothLe",
+		"CapacitorSQLitePlugin",
 		"AppPlugin",
 		"CAPCameraPlugin",
 		"HapticsPlugin",

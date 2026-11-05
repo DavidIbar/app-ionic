@@ -33,6 +33,40 @@
             required
           />
 
+          <div class="static-ports" aria-label="Puertos estáticos de conexión">
+            <div class="port-card">
+              <div class="port-header">
+                <label for="xamppPort">Puerto XAMPP (REST)</label>
+                <span class="port-badge">ESTÁTICO</span>
+              </div>
+              <input
+                type="number"
+                id="xamppPort"
+                name="xamppPort"
+                [value]="xamppPort"
+                readonly
+                disabled
+              />
+              <small class="endpoint-hint">{{ xamppEndpointPreview }}</small>
+            </div>
+
+            <div class="port-card">
+              <div class="port-header">
+                <label for="graphqlPort">Puerto GraphQL</label>
+                <span class="port-badge graphql">ESTÁTICO</span>
+              </div>
+              <input
+                type="number"
+                id="graphqlPort"
+                name="graphqlPort"
+                [value]="graphqlPort"
+                readonly
+                disabled
+              />
+              <small class="endpoint-hint">{{ graphqlEndpointPreview }}</small>
+            </div>
+          </div>
+
           <label for="email">Correo electrónico</label>
           <input
             type="email"

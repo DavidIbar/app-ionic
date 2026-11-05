@@ -1,0 +1,122 @@
+.network-badge-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  border-radius: 10px;
+  margin: 8px 0;
+
+  &.online {
+    background: rgba(46, 213, 115, 0.12);
+    color: #1f9d55;
+    border: 1px solid rgba(46, 213, 115, 0.35);
+  }
+
+  &.offline {
+    background: rgba(255, 71, 87, 0.12);
+    color: #d63031;
+    border: 1px solid rgba(255, 71, 87, 0.35);
+  }
+
+  &.syncing {
+    background: rgba(30, 144, 255, 0.12);
+    color: #1e90ff;
+    border: 1px solid rgba(30, 144, 255, 0.35);
+  }
+}
+
+.status-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+
+  &.online {
+    background-color: #2ed573;
+    box-shadow: 0 0 6px #2ed573;
+  }
+
+  &.offline {
+    background-color: #ff4757;
+    box-shadow: 0 0 6px #ff4757;
+  }
+}
+
+.pending-chip {
+  background: #ff4757;
+  color: white;
+  padding: 2px 7px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+.network-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.net-action-btn {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  color: #20322f;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #ffffff;
+  }
+
+  &.is-simulated {
+    background: #ff4757;
+    color: #ffffff;
+    border-color: #ff4757;
+  }
+
+  &.sync-btn {
+    background: #1e90ff;
+    color: #ffffff;
+    border-color: #1e90ff;
+  }
+}
+
+.offline-helper {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  opacity: 0.92;
+
+  &.warning-helper {
+    color: #b35900;
+  }
+}
+
+ion-spinner {
+  width: 16px;
+  height: 16px;
+}

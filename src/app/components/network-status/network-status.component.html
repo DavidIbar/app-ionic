@@ -1,0 +1,57 @@
+<div class="network-badge-container" [class]="networkService.syncState()" role="status" aria-live="polite">
+  <div class="status-main">
+    <div class="status-indicator">
+      @switch (networkService.syncState()) {
+        @case ('online') {
+          <span class="dot online" aria-hidden="true"></span>
+          <span class="status-text">
+            En línea (Sincronizado)
+            @if (networkService.pendingCount() > 0) {
+              <span class="pending-chip">{{ networkService.pendingCount() }} pendiente(s)</span>
+            }
+          </span>
+        }
+        @case ('offline') {
+          <span class="dot offline" aria-hidden="true"></span>
+          <span class="status-text">
+            Sin conexión · Modo caché local activo
+            @if (networkService.pendingCount() > 0) {
+              <span class="pending-chip">{{ networkService.pendingCount() }} en cola</span>
+            }
+          </span>
+        }
+        @case ('syncing') {
+          <ion-spinner name="crescent" color="primary"></ion-spinner>
+          <span class="status-text">Sincronizando cambios pendientes con el servidor...</span>
+        }
+      }
+    </div>
+
+    <div class="network-actions">
+      @if (networkService.isOnline() && networkService.pendingCount() > 0 && networkService.syncState() !== 'syncing') {
+        <button type="button" class="net-action-btn sync-btn" (click)="syncNow()">
+          Sincronizar ahora
+        </button>
+      }
+      <button
+        type="button"
+        class="net-action-btn"
+        [class.is-simulated]="networkService.isSimulatedOffline()"
+        (click)="toggleOfflineTest()"
+        [attr.aria-pressed]="networkService.isSimulatedOffline()"
+      >
+        {{ networkService.isSimulatedOffline() ? 'Reconectar red' : 'Probar sin conexión' }}
+      </button>
+    </div>
+  </div>
+
+  @if (!networkService.isOnline()) {
+    <p class="offline-helper">
+      Tus lecturas usan datos en caché temporal y los nuevos registros se guardan en cola para enviarse automáticamente al recuperar la conexión.
+    </p>
+  } @else if (networkService.lastConnectionError(); as connErr) {
+    <p class="offline-helper warning-helper">
+      Aviso de red: {{ connErr }} (Respaldo de caché disponible).
+    </p>
+  }
+</div>

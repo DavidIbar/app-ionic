@@ -17,6 +17,9 @@ const AUTH_SECRET = 'pausa-local-auth-change-this-secret';
 $requestedUserId = filter_var($_GET['user_id'] ?? null, FILTER_VALIDATE_INT);
 $from = validDate($_GET['from'] ?? null);
 $to = validDate($_GET['to'] ?? null);
+$limit = isset($_GET['limit']) ? max(1, min(1000, (int) $_GET['limit'])) : null;
+$offset = isset($_GET['offset']) ? max(0, (int) $_GET['offset']) : 0;
+
 if (!$requestedUserId || ($from === false && isset($_GET['from'])) || ($to === false && isset($_GET['to']))) {
     respond(422, ['ok' => false, 'message' => 'Usuario o rango de fechas inválido.']);
 }
@@ -30,8 +33,18 @@ try {
     if ($from !== null) { $sql .= ' AND c.created_at >= :from_date'; $params['from_date'] = $from . ' 00:00:00'; }
     if ($to !== null) { $sql .= ' AND c.created_at < DATE_ADD(:to_date, INTERVAL 1 DAY)'; $params['to_date'] = $to . ' 00:00:00'; }
     $sql .= ' ORDER BY c.created_at ASC';
+    if ($limit !== null) {
+        $sql .= ' LIMIT :limit OFFSET :offset';
+    }
     $statement = $pdo->prepare($sql);
-    $statement->execute($params);
+    foreach ($params as $key => $val) {
+        $statement->bindValue(":{$key}", $val);
+    }
+    if ($limit !== null) {
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+    }
+    $statement->execute();
     $history = array_map(static function (array $row): array {
         $row['id'] = (int) $row['id']; $row['user_id'] = (int) $row['user_id']; $row['slept_well'] = (bool) $row['slept_well'];
         foreach (['age', 'mood', 'stress_level', 'movement_minutes', 'focus_level', 'study_performance'] as $key) { $row[$key] = $row[$key] === null ? null : (int) $row[$key]; }

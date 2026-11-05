@@ -5,7 +5,7 @@ import { addIcons } from 'ionicons';
 import { arrowBackOutline, saveOutline } from 'ionicons/icons';
 import { Router } from '@angular/router';
 import { RouterLink } from '@angular/router';
-import { ApiConfigService } from '../services/api-config.service';
+import { ApiConfigService, STATIC_GRAPHQL_PORT, STATIC_XAMPP_PORT } from '../services/api-config.service';
 import { AuthService } from '../services/auth.service';
 
 @Component({
@@ -20,7 +20,8 @@ export class DataSourcePage implements OnInit {
   private readonly router = inject(Router);
 
   public serverIp = '';
-  public serverPort = 80;
+  public readonly serverPort = STATIC_XAMPP_PORT;
+  public readonly graphqlPort = STATIC_GRAPHQL_PORT;
   public isSaving = false;
   public message = '';
   public errorMessage = '';
@@ -32,8 +33,7 @@ export class DataSourcePage implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.apiConfig.initialize();
     const config = this.apiConfig.getConfig();
-    this.serverIp = config.host;
-    this.serverPort = config.port;
+    this.serverIp = config.host || 'localhost';
   }
 
   async save(): Promise<void> {
@@ -43,7 +43,11 @@ export class DataSourcePage implements OnInit {
     this.errorMessage = '';
     this.isSaving = true;
     try {
-      await this.apiConfig.setConfig({ host: this.serverIp, port: Number(this.serverPort) });
+      await this.apiConfig.setConfig({
+        host: this.serverIp,
+        port: this.serverPort,
+        graphqlPort: this.graphqlPort,
+      });
       this.message = 'Origen de datos guardado correctamente.';
     } catch (error) {
       this.errorMessage = error instanceof Error ? error.message : 'No se pudo guardar el origen de datos.';
@@ -53,8 +57,13 @@ export class DataSourcePage implements OnInit {
   }
 
   endpointPreview(): string {
-    if (!this.serverIp || !this.serverPort) return 'Completa la IP y el puerto para ver la dirección.';
+    if (!this.serverIp) return 'Completa la IP para ver la dirección.';
     return `http://${this.serverIp}:${this.serverPort}/ionic_api/`;
+  }
+
+  graphqlEndpointPreview(): string {
+    if (!this.serverIp) return 'Completa la IP para ver la dirección.';
+    return `http://${this.serverIp}:${this.graphqlPort}/graphql`;
   }
 
   goBack(): void {

@@ -10,11 +10,13 @@ import {
   IonSpinner,
   IonRefresher,
   IonRefresherContent,
+  ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { refreshOutline, schoolOutline, cloudOfflineOutline, heartOutline } from 'ionicons/icons';
 import { AuthService } from '../services/auth.service';
 import { Checkin, WellnessService } from '../services/wellness.service';
+import { NetworkStatusComponent } from '../components/network-status/network-status.component';
 
 @Component({
   selector: 'app-tab2',
@@ -31,9 +33,10 @@ import { Checkin, WellnessService } from '../services/wellness.service';
     IonSpinner,
     IonRefresher,
     IonRefresherContent,
+    NetworkStatusComponent,
   ],
 })
-export class Tab2Page implements OnInit {
+export class Tab2Page implements OnInit, ViewWillEnter {
   public readonly authService = inject(AuthService);
   private readonly wellnessService = inject(WellnessService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -47,6 +50,13 @@ export class Tab2Page implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    this.wellnessService.networkService.onReconnect(async () => {
+      await this.loadRecords();
+    });
+    await this.loadRecords();
+  }
+
+  async ionViewWillEnter(): Promise<void> {
     await this.loadRecords();
   }
 
@@ -97,10 +107,10 @@ export class Tab2Page implements OnInit {
     this.errorMessage = '';
     try {
       this.records = await this.wellnessService.getHistory(user.id);
-      this.isOffline = this.wellnessService.isUsingCachedHistory();
+      this.isOffline = this.wellnessService.isUsingCachedHistory() || !this.wellnessService.isOnline();
     } catch (error) {
       this.records = [];
-      this.isOffline = false;
+      this.isOffline = !this.wellnessService.isOnline();
       this.errorMessage = error instanceof Error ? error.message : 'No se pudieron cargar los registros.';
     } finally {
       this.isLoading = false;

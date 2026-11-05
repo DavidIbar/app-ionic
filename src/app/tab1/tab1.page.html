@@ -32,6 +32,7 @@
       <h2 id="title">Haz una pausa. Escúchate.</h2>
       <p id="description">Toma un minuto para registrar cómo estás y descubre qué te ayuda a rendir mejor.</p>
       <div class="motivation"><ion-icon name="sparkles-outline"></ion-icon> Cada registro es una pista para cuidarte mejor.</div>
+      <app-network-status></app-network-status>
       <app-api-status></app-api-status>
     </header>
 
@@ -293,7 +294,18 @@
 
           <div>
 
-          <strong>{{ item.created_at | date:'dd/MM/yyyy' }}</strong>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <strong>{{ item.created_at | date:'dd/MM/yyyy' }}</strong>
+            @if (item._synced === false) {
+              <span style="background: rgba(255, 71, 87, 0.14); color: #d63031; border: 1px solid rgba(255, 71, 87, 0.35); border-radius: 999px; font-size: 11px; font-weight: 600; padding: 2px 8px;">
+                Pendiente de sincronizar (Local)
+              </span>
+            } @else {
+              <span style="background: rgba(46, 213, 115, 0.14); color: #1f9d55; border: 1px solid rgba(46, 213, 115, 0.35); border-radius: 999px; font-size: 11px; font-weight: 600; padding: 2px 8px;">
+                Sincronizado
+              </span>
+            }
+          </div>
 
           <p>
             Ánimo {{ item.mood }}/5 · Estrés {{ item.stress_level }}/5 · Movimiento {{ item.movement_minutes }} min

@@ -17,7 +17,7 @@
   <main class="container">
     <p class="eyebrow">CONEXIÓN DE LA APP</p>
     <h1>Servidor de datos</h1>
-    <p class="intro">Define la dirección que usarán el inicio de sesión, los check-ins y el historial.</p>
+    <p class="intro">Define la dirección que usarán el inicio de sesión, los check-ins, el historial y las consultas GraphQL.</p>
 
     <form class="form" (ngSubmit)="save()">
       <label for="serverIp">IP o host del servidor</label>
@@ -33,22 +33,33 @@
       ></ion-input>
       <small class="hint">Usa <strong>localhost</strong> cuando conectes el dispositivo por USB con <code>adb reverse</code>.</small>
 
-      <label for="serverPort">Puerto</label>
+      <label for="serverPort">Puerto XAMPP (Estático)</label>
       <ion-input
         id="serverPort"
         name="serverPort"
         type="number"
         fill="outline"
-        placeholder="80"
-        [(ngModel)]="serverPort"
-        min="1"
-        max="65535"
-        required
+        [value]="serverPort"
+        readonly
+        disabled
+      ></ion-input>
+
+      <label for="graphqlPort">Puerto GraphQL (Estático)</label>
+      <ion-input
+        id="graphqlPort"
+        name="graphqlPort"
+        type="number"
+        fill="outline"
+        [value]="graphqlPort"
+        readonly
+        disabled
       ></ion-input>
 
       <div class="preview">
-        <span>Dirección base</span>
+        <span>Endpoint XAMPP (REST API)</span>
         <strong>{{ endpointPreview() }}</strong>
+        <span>Endpoint GraphQL (5,000+ datos)</span>
+        <strong>{{ graphqlEndpointPreview() }}</strong>
       </div>
 
       @if (errorMessage) {
