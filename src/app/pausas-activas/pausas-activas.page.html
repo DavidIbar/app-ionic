@@ -181,6 +181,198 @@
       </div>
     </section>
 
+    <section class="geo-media-grid" aria-label="Ubicación y evidencia de la pausa activa">
+      <article class="context-card">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">GEOLOCALIZACIÓN REAL</span>
+            <h2>Contexto de tu pausa</h2>
+          </div>
+          <span
+            class="geo-pill"
+            [class.granted]="locationContext"
+            [class.denied]="geoError"
+          >
+            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+            @if (geoLoading) {
+              Obteniendo GPS...
+            } @else if (locationContext) {
+              GPS activo
+            } @else if (geoError) {
+              Sin ubicación
+            } @else {
+              Permiso requerido
+            }
+          </span>
+        </div>
+
+        @if (!locationContext && !geoError) {
+          <div class="permission-box">
+            <p class="intro">
+              Permite el acceso a tu ubicación para registrar dónde realizas tus pausas activas y compararlo con tu zona habitual.
+            </p>
+            <button
+              type="button"
+              class="control-btn primary-btn"
+              [disabled]="geoLoading"
+              (click)="requestAndFetchLocation()"
+            >
+              <ion-icon name="compass-outline" aria-hidden="true"></ion-icon>
+              <span>{{ geoLoading ? 'Solicitando...' : 'Permitir y obtener ubicación' }}</span>
+            </button>
+          </div>
+        }
+
+        @if (geoError) {
+          <div class="geo-error-banner" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <div class="geo-error-copy">
+              <strong>{{ geoError.title }}</strong>
+              <p>{{ geoError.message }}</p>
+              @if (geoError.needsSettings) {
+                <small>Puedes continuar tu pausa normalmente o habilitar el permiso en Ajustes y reintentar.</small>
+              }
+            </div>
+            @if (geoError.canRetry) {
+              <button
+                type="button"
+                class="control-btn secondary-btn"
+                [disabled]="geoLoading"
+                (click)="requestAndFetchLocation()"
+              >
+                <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+                <span>Reintentar</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (locationContext) {
+          <div class="coords-grid">
+            <div class="coord-box">
+              <small>Latitud</small>
+              <strong>{{ locationContext.coords.latitude | number : '1.6-6' }}</strong>
+            </div>
+            <div class="coord-box">
+              <small>Longitud</small>
+              <strong>{{ locationContext.coords.longitude | number : '1.6-6' }}</strong>
+            </div>
+            <div class="coord-box">
+              <small>Precisión</small>
+              <strong>± {{ locationContext.coords.accuracy }} m</strong>
+            </div>
+            <div class="coord-box">
+              <small>Lectura</small>
+              <strong>{{ locationContext.coords.timestamp | date : 'HH:mm:ss' }}</strong>
+            </div>
+          </div>
+
+          <div class="zone-status-bar" [attr.data-zone]="locationContext.zoneStatus">
+            <div class="zone-status-copy">
+              <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
+              <span>
+                <strong>{{ locationContext.zoneLabel }}</strong>
+                @if (locationContext.distanceMeters !== null) {
+                  · Distancia: {{ formatDistance(locationContext.distanceMeters) }}
+                }
+              </span>
+            </div>
+            <div class="zone-actions">
+              @if (mapsUrl) {
+                <a class="map-link" [href]="mapsUrl" target="_blank" rel="noopener noreferrer">
+                  <ion-icon name="map-outline" aria-hidden="true"></ion-icon>
+                  <span>Ver mapa</span>
+                </a>
+              }
+              <button
+                type="button"
+                class="text-btn"
+                [disabled]="geoLoading"
+                (click)="requestAndFetchLocation()"
+              >
+                Actualizar GPS
+              </button>
+            </div>
+          </div>
+
+          <div class="base-zone-config">
+            <label for="baseZoneInput">Zona base de referencia (radio 200 m)</label>
+            <div class="base-zone-row">
+              <input
+                id="baseZoneInput"
+                type="text"
+                [(ngModel)]="baseZoneInput"
+                placeholder="Ej. Oficina, Campus, Casa"
+                maxlength="40"
+              />
+              <button type="button" class="control-btn secondary-btn" (click)="saveCurrentAsBaseZone()">
+                Guardar aquí
+              </button>
+              @if (baseZone) {
+                <button type="button" class="control-btn secondary-btn" (click)="clearBaseZone()">
+                  Quitar
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </article>
+
+      <article class="context-card">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">CAPTURA EN DISPOSITIVO</span>
+            <h2>Evidencia de tu pausa</h2>
+          </div>
+        </div>
+        <p class="intro">
+          Toma una fotografía o graba un video corto de tu entorno o estiramiento para adjuntarlo al registro de tu pausa.
+        </p>
+
+        <div class="media-actions">
+          <button type="button" class="control-btn primary-btn" (click)="capturePhoto()">
+            <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+            <span>Tomar foto</span>
+          </button>
+
+          <label class="control-btn secondary-btn video-upload-label">
+            <ion-icon name="videocam-outline" aria-hidden="true"></ion-icon>
+            <span>Grabar video</span>
+            <input
+              type="file"
+              accept="video/*"
+              capture="environment"
+              hidden
+              (change)="onVideoSelected($event)"
+            />
+          </label>
+        </div>
+
+        @if (mediaError) {
+          <div class="geo-error-banner" role="alert">
+            <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+            <div class="geo-error-copy">
+              <p>{{ mediaError }}</p>
+            </div>
+          </div>
+        }
+
+        @if (capturedMediaUrl) {
+          <div class="media-preview-box">
+            @if (capturedMediaType === 'photo') {
+              <img [src]="capturedMediaUrl" alt="Evidencia fotográfica de pausa activa" />
+            } @else if (capturedMediaType === 'video') {
+              <video [src]="capturedMediaUrl" controls playsinline></video>
+            }
+            <button type="button" class="control-btn secondary-btn remove-media-btn" (click)="clearCapturedMedia()">
+              <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+              <span>Quitar evidencia</span>
+            </button>
+          </div>
+        }
+      </article>
+    </section>
+
     <section class="steps-section" aria-label="Guía paso a paso del ejercicio">
       <div class="section-heading">
         <div>
@@ -211,5 +403,45 @@
         }
       </div>
     </section>
+
+    @if (breakHistory.length > 0) {
+      <section class="history-section" aria-label="Historial de pausas geolocalizadas">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">REGISTRO LOCAL</span>
+            <h2>Pausas completadas con ubicación</h2>
+          </div>
+          <span class="duration-chip">{{ breakHistory.length }} registradas</span>
+        </div>
+
+        <div class="history-list">
+          @for (item of breakHistory; track item.id) {
+            <article class="history-card">
+              <div class="history-main">
+                <strong>{{ item.exerciseTitle }}</strong>
+                <small>{{ item.completedAt | date : 'dd/MM/yyyy HH:mm' }} · {{ item.durationSeconds }}s</small>
+                @if (item.location) {
+                  <p class="history-coords">
+                    {{ item.location.coords.latitude | number : '1.5-5' }},
+                    {{ item.location.coords.longitude | number : '1.5-5' }}
+                    · {{ item.location.zoneLabel }}
+                    @if (item.location.distanceMeters !== null) {
+                      ({{ formatDistance(item.location.distanceMeters) }})
+                    }
+                  </p>
+                } @else {
+                  <p class="history-coords">Sin coordenadas registradas</p>
+                }
+              </div>
+              @if (item.mediaDataUrl && item.mediaType === 'photo') {
+                <img class="history-thumb" [src]="item.mediaDataUrl" alt="Foto de pausa completada" />
+              } @else if (item.mediaType === 'video') {
+                <span class="duration-chip">Video adjunto</span>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
   </main>
 </ion-content>

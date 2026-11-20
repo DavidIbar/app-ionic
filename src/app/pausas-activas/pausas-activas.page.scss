@@ -99,8 +99,63 @@ h2 { margin: 4px 0 6px; font-size: clamp(20px, 3vw, 24px); }
 .secondary-btn { background: #f4f8f5; border-color: var(--line); color: var(--ink); }
 .control-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.steps-section { margin-top: 20px; }
-.duration-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.steps-section, .history-section { margin-top: 20px; }
+.history-section, .context-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(54, 78, 66, 0.08); padding: clamp(18px, 3vw, 24px);
+}
+.geo-media-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.geo-pill, .duration-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+.geo-pill { padding: 5px 11px; border-radius: 99px; background: #e9f1ec; }
+.geo-pill.granted, .zone-status-bar[data-zone='in-base'] { background: #d1fae5; color: #065f46; }
+.geo-pill.denied { background: #fee2e2; color: #991b1b; }
+
+.permission-box, .media-preview-box { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 10px; }
+.geo-error-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 12px;
+  border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13px;
+}
+.geo-error-banner ion-icon { font-size: 22px; flex-shrink: 0; }
+.geo-error-copy { flex: 1; min-width: 180px; }
+.geo-error-copy p { margin: 2px 0; color: #7f1d1d; }
+
+.coords-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.coord-box { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #f6faf7; }
+.coord-box small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.coord-box strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.zone-status-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #eef6f2; font-size: 13px;
+}
+.zone-status-bar[data-zone='outside-base'] { background: #fef3c7; color: #92400e; }
+.zone-status-copy, .zone-actions, .media-actions, .base-zone-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.map-link, .text-btn {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700;
+  color: var(--sage); text-decoration: none; background: none; border: none; padding: 0; cursor: pointer;
+}
+
+.base-zone-config { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.base-zone-config label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.base-zone-row input {
+  flex: 1; min-width: 140px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px;
+}
+
+.media-actions { margin-top: 14px; }
+.video-upload-label { cursor: pointer; }
+.media-preview-box img, .media-preview-box video {
+  width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: #000;
+}
+
+.history-list { display: flex; flex-direction: column; gap: 10px; }
+.history-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb;
+}
+.history-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.history-main small, .history-coords, .duration-chip { margin: 0; color: var(--muted); font-size: 12px; }
+.history-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); flex-shrink: 0; }
 .step-card { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb; }
 .active-step { border-color: var(--brand); background: #fff8f5; }
 .step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -116,7 +171,7 @@ h3 { margin: 0; font-size: 15px; }
 }
 
 @media (max-width: 720px) {
-  .exercise-selector, .visualizer-stage, .steps-grid { grid-template-columns: 1fr; }
+  .exercise-selector, .visualizer-stage, .steps-grid, .geo-media-grid { grid-template-columns: 1fr; }
   .completion-banner, .section-heading { flex-direction: column; align-items: flex-start; }
   .control-btn { flex: 1; }
 }

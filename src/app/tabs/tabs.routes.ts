@@ -41,6 +41,10 @@ export const routes: Routes = [
         loadComponent: () => import('../data-source/data-source.page').then((m) => m.DataSourcePage),
       },
       {
+        path: 'sensores',
+        loadComponent: () => import('../sensores/sensores.page').then((m) => m.SensoresPage),
+      },
+      {
         path: 'perfil',
         loadComponent: () => import('../perfil/perfil.page').then((m) => m.PerfilPage),
       },

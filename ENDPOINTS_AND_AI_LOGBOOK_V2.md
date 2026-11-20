@@ -15,6 +15,8 @@
 6. [Local Persistence, Offline Synchronization & Network Error Handling](#6-local-persistence-offline-synchronization--network-error-handling)
 7. [Multimedia Elements Implementation](#7-multimedia-elements-implementation)
 8. [AI Usage Logbook (Bitácora de IA — With & Without AI Assistance)](#8-ai-usage-logbook-bitácora-de-ia--with--without-ai-assistance)
+9. [Written Code Defense & Demonstration Walkthrough](#9-written-code-defense--demonstration-walkthrough)
+10. [Exam Requirement: New/Modified Endpoint & Client Consumption](#10-exam-requirement-newmodified-endpoint--client-consumption)
 
 ---
 
@@ -365,7 +367,7 @@ High-performance REST pagination endpoint supporting `mode=users` and `mode=chec
 
 ## 5. GraphQL API Endpoint Documentation
 
-- **Primary URL:** `POST http://<SERVER_IP>:4000/graphql` (Apollo Server)
+- **Primary URL:** `POST http://<SERVER_IP>:4000/graphql` (Apollo Server in [`server.js`](../server.js))
 - **Fallback URL:** `POST http://<SERVER_IP>:80/ionic_api/graphql.php`
 - **Consumed by:** [`GraphqlService`](src/app/services/graphql.service.ts) in [`GraphqlPaginatorPage`](src/app/graphql-paginator/graphql-paginator.page.ts)
 
@@ -447,3 +449,192 @@ Implemented in [`src/app/services/network.service.ts`](src/app/services/network.
 | **4** | **Offline Check-ins Not Appearing in Tab 2 / Tab 3 & Duplicate IDs on Reconnect** | *"Refactor `WellnessService` so offline check-ins merge with cached history and replace temporary IDs after syncing."* | Assisted with refactoring `mergeCheckins()` and structuring unit tests in `network-offline.spec.ts`. | **Diagnosed root cause without AI:** `createCheckin()` wrote to `Ionic Storage` while `getHistory()` only read `Capacitor Preferences`, and `syncPendingCheckins()` did not remove temporary `Date.now()` IDs from cached history. Implemented `removeFromCachedHistory()` and `upsertInCachedHistory()` plus `ionViewWillEnter` in `Tab2Page`/`Tab3Page`. | Automated unit test suite (`network-offline.spec.ts`) + end-to-end offline-to-online sync test. |
 | **5** | **GraphQL Paginator (+5,000 Records) & Offline Fallback Cache** | *"Create an Apollo GraphQL server connected to MySQL to paginate +5,000 users and check-ins with local cache fallback when offline."* | Created `server.js` (Apollo Server on port `4000`), `paginator.php` (REST fallback), and local caching keys (`graphql_cache_users_v1`, `graphql_cache_checkins_v1`) in `GraphqlService`. | Built the 5,000-record database seeder, designed multi-criteria filters (search, role, energy), and added response latency metrics (`ms`). | Paginated and filtered +5,000 records online and in offline fallback mode. |
 | **6** | **Multimedia Integration (Camera EXIF + Web Audio API + SVG)** | *"How to parse EXIF metadata from Capacitor Camera photos and synthesize relaxing audio tones with Web Audio API during active breaks?"* | Integrated `exifr.parse()` in `PerfilPage` and sine-wave oscillator synthesis (`AudioContext`) in `PausasActivasPage`. | Built per-user local photo persistence (`ProfilePhotoService`), the interactive SVG breathing ring, and step-by-step timer state machine. | Tested photo capture, EXIF modal inspection, and audio toggle on web and Android APK. |
+
+---
+
+## 9. Written Code Defense & Demonstration Walkthrough
+
+*(Note: This section provides the complete written technical defense of the codebase and step-by-step demonstration flow for the Version 2.0 evaluation).*
+
+### 9.1. Defense of Core Architectural Decisions
+
+#### A. How is the Client-Server & REST CRUD Architecture Structured?
+- **Separation of Concerns:** The Angular/Ionic client never accesses the database directly. Instead, UI components (`Tab1Page`, `Tab2Page`, `Tab3Page`, `PerfilPage`, `AdminPage`) delegate all data operations to domain services (`WellnessService`, `AuthService`, `AdminService`), which in turn communicate with the backend through a single centralized HTTP layer: [`RestApiService`](src/app/services/rest-api.service.ts).
+- **Dynamic Server Discovery (`ApiConfigService`):** To allow testing on physical Android devices across different Wi-Fi networks without hardcoding IP addresses, [`ApiConfigService`](src/app/services/api-config.service.ts) persists the server host IP in `Capacitor Preferences` (`api_source_config_v1`) and exposes `endpoint(path)` and `graphqlEndpoint()`.
+- **Complete Remote CRUD Implementation ([`WellnessService`](src/app/services/wellness.service.ts)):**
+  - **Create (`POST`):** `createCheckin()` sends the daily wellness form to `save_checkin.php`, which executes an atomic SQL transaction inserting into `wellness_checkins` and `study_performance`.
+  - **Read (`GET`):** `getHistory()` queries `checkin_history.php` with `user_id`, `from`, and `to` parameters to feed the history list (`Tab 2`) and D3.js charts (`Tab 3`).
+  - **Update (`PUT` & `PATCH`):** `updateCheckin()` sends a full `PUT` request to `update_checkin.php`, while `patchCheckin()` sends a partial `PATCH` request containing only the modified fields alongside the record `id`.
+  - **Delete (`DELETE`):** `deleteCheckin()` invokes `DELETE delete_checkin.php?id=<id>`, verifying record ownership via the user's HMAC token before deleting from MySQL.
+
+#### B. How Does Local Persistence Work Alongside Remote Storage?
+The application implements a **Dual Local Storage Architecture**:
+1. **Indexed Key-Value Storage (`@ionic/storage-angular`):** Initialized in `main.ts` and injected into `WellnessService`. Every check-in is stored using its numeric `id` as the key (`storage.set(String(id), checkin)`), enabling zero-latency reads and edits in `Tab 1`.
+2. **Structured Preferences Cache (`@capacitor/preferences`):**
+   - `auth_user` & `auth_token`: Active session state restored on app startup via `AuthService.restoreSession()`.
+   - `auth_last_cached_user` & `auth_last_cached_token`: Allows offline login restoration (`tryOfflineLogin()`) when the authentication server is unreachable.
+   - `wellness_history_<userId>`: Caches the last 50 check-ins per user so `Tab 2` and `Tab 3` render immediately even without internet access.
+   - `profile_photo_<userId>`: Persists the user's Base64/DataURL profile photo on the device via `ProfilePhotoService`.
+
+#### C. How Does Automatic Offline-to-Online Synchronization Work?
+Implemented in [`WellnessService`](src/app/services/wellness.service.ts) and [`NetworkService`](src/app/services/network.service.ts):
+1. **Queueing (`addToPendingQueue`):** When `networkService.isOnline()` is `false` (or when an HTTP request fails with a network error), `createCheckin()` or `updateCheckin()` assigns a temporary timestamp ID (`Date.now()`), marks the object with `_synced: false`, stores it locally, and appends it to `wellness_pending_queue` in `Capacitor Preferences`.
+2. **Reactive Reconnection Listener (`onReconnect`):** During service initialization (`initQueueAndListeners()`), `WellnessService` subscribes to `this.networkService.onReconnect(...)`.
+3. **Queue Flushing & ID Reconciliation (`syncPendingCheckins`):**
+   - Sets the global UI state to `'syncing'` (displaying the blue synchronization banner).
+   - Iterates through every pending check-in in `wellness_pending_queue` and sends `POST save_checkin.php`.
+   - When the server returns `{ ok: true, id: <mysqlId> }`, the service removes the temporary `Date.now()` record from both `Ionic Storage` and `wellness_history_<userId>`, inserts the updated record with its permanent MySQL `id` and `_synced: true`, and decrements the pending counter.
+
+#### D. How Are Network Errors Intercepted and Handled?
+Implemented in [`RestApiService`](src/app/services/rest-api.service.ts):
+1. **Pre-Flight Offline Short-Circuit:** Before dispatching any Axios request, `request()` checks `if (!this.networkService.isOnline())`. If offline, it immediately throws a descriptive error so the calling service switches to local cache in `< 5 ms` instead of waiting for a 10-second socket timeout.
+2. **Granular Error Classification (`formatError`):** Distinguishes between `ECONNABORTED` (request timeout), `ERR_NETWORK` (Apache/MySQL server stopped or unreachable IP), `400/422` (validation error), `401/403` (unauthorized/expired token), `404` (endpoint missing), and `500+` (server/database failure), automatically triggering `networkService.reportNetworkFailure()` when connectivity drops.
+
+---
+
+### 9.2. Step-by-Step Application Demonstration Script (APK / Live Demo)
+
+1. **Server Configuration (`/origen-datos`):** Open the app, tap *"Configurar origen de datos"*, enter the local server IP (or `localhost` on web), and verify the endpoint preview (`http://<IP>:80/ionic_api/`).
+2. **Authentication (`LoginPage`):** Log in with `usuario@ejemplo.com` / `Cambiar123!`. Observe the green top banner: **`En línea (Sincronizado)`**.
+3. **Remote CRUD in Online Mode (`Tab 1` & `Tab 2`):**
+   - Complete the daily check-in form in **Tab 1** and tap **`Guardar mi check-in`**. Verify the badge shows **`Sincronizado`** (green) and the record appears in MySQL (`wellness_checkins`).
+   - Edit the check-in's note or mood from **Tab 1** (`PUT update_checkin.php`) and verify the update persists in **Tab 2 (Historial)** and **Tab 3 (Perspectiva D3.js charts)**.
+4. **Offline Mode & Automatic Synchronization Demo:**
+   - Tap the **`Probar sin conexión`** button in the top network status bar. The banner immediately turns red: **`Sin conexión · Modo caché local activo`**.
+   - Create or edit a check-in while offline. A modal confirms local storage, the top bar displays **`1 en cola`**, and the record badge displays **`Pendiente de sincronizar (Local)`**.
+   - Navigate to **Tab 2**, **Tab 3**, and **Paginador GraphQL** to verify that history, D3.js charts, and +5,000 paginated records continue working from the local cache.
+   - Tap **`Reconectar red`**. The banner turns blue (**`Sincronizando cambios pendientes...`**), flushes the queue to MySQL, updates the badge to **`Sincronizado`**, and returns to green **`En línea (Sincronizado)`**.
+5. **Multimedia Features Demo (`Perfil` & `Pausas Activas`):**
+   - Open **Perfil**, capture or select a photo (`@capacitor/camera`), and tap **`Ver metadata EXIF`** to inspect the camera model, ISO, aperture, and resolution parsed by `exifr`.
+   - Open **Pausas Activas**, ensure **`Sonido ON`** is active, and press **`Iniciar`** to demonstrate the interactive SVG breathing ring and real-time **Web Audio API** harmonic sound cues.
+
+---
+
+## 10. Exam Requirement: New/Modified Endpoint & Client Consumption
+
+> **Evaluation Requirement:** *"Se pedirá modificar o agregar un endpoint/consumo sencillo durante la evaluación."*  
+> Below is the complete documentation of the **new endpoint and client consumption added for Version 2.0**, followed by a second **quick summary endpoint example** showing how any additional endpoint or modification is implemented in 3 steps.
+
+### 10.1. Implemented Addition: Remote User Profile Update (`update_profile.php` + `AuthService`)
+
+To extend remote persistence beyond wellness check-ins, a new REST endpoint **`PUT /ionic_api/update_profile.php`** and its corresponding client consumption in [`AuthService.updateProfile()`](src/app/services/auth.service.ts) were added.
+
+#### Step 1 — Backend Endpoint ([`database/update_profile.php`](database/update_profile.php))
+Validates the user's HMAC token, checks `name` and `email` constraints, updates the `users` table in MySQL, synchronizes the user's check-in metadata, and handles duplicate email conflicts (`409 Conflict`):
+
+```php
+$authenticatedUser = authenticateUser($pdo);
+$userId = (int) $authenticatedUser['id'];
+$normalizedEmail = strtolower((string) $email);
+
+$updateStmt = $pdo->prepare(
+    'UPDATE users
+     SET name = :name, email = :email, updated_at = CURRENT_TIMESTAMP
+     WHERE id = :id AND is_active = 1'
+);
+$updateStmt->execute([
+    'name' => $name,
+    'email' => $normalizedEmail,
+    'id' => $userId,
+]);
+
+respond(200, [
+    'ok' => true,
+    'message' => 'Perfil actualizado correctamente en el servidor.',
+    'user' => [
+        'id' => $userId,
+        'name' => $name,
+        'email' => $normalizedEmail,
+        'role' => $authenticatedUser['role'] === 'ADMIN' ? 'ADMIN' : 'USER',
+    ],
+]);
+```
+
+#### Step 2 — Frontend Service Consumption ([`src/app/services/auth.service.ts`](src/app/services/auth.service.ts))
+Consumes `update_profile.php` via `PUT` when online and falls back to local `Capacitor Preferences` persistence when offline:
+
+```typescript
+public async updateProfile(name: string, email: string): Promise<AuthUser> {
+  const currentUser = this.currentUser();
+  if (!currentUser) throw new Error('No hay una sesión activa.');
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim().toLowerCase();
+
+  let updatedUser: AuthUser = { ...currentUser, name: trimmedName, email: trimmedEmail };
+
+  if (this.networkService.isOnline()) {
+    await this.apiConfig.initialize();
+    const endpoint = this.apiConfig.endpoint('update_profile.php');
+    const { value: token } = await Preferences.get({ key: 'auth_token' });
+    if (token) {
+      const response = await axios.put<{ ok: boolean; message?: string; user?: AuthUser }>(
+        endpoint,
+        { name: trimmedName, email: trimmedEmail },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'X-Auth-Token': token,
+          },
+          timeout: 8000,
+        }
+      );
+      if (response.data.ok && response.data.user) {
+        updatedUser = response.data.user;
+      }
+    }
+  }
+
+  this.currentUser.set(updatedUser);
+  await Preferences.set({ key: USER_STORAGE_KEY, value: JSON.stringify(updatedUser) });
+  await Preferences.set({ key: CACHED_USER_KEY, value: JSON.stringify(updatedUser) });
+  return updatedUser;
+}
+```
+
+#### Step 3 — UI Binding ([`src/app/perfil/perfil.page.ts`](src/app/perfil/perfil.page.ts))
+Triggered when the user taps **"Guardar cambios"** on the Profile screen (`saveChanges()`), updating both the remote MySQL `users` record and the reactive `currentUser` signal across the app.
+
+---
+
+### 10.2. Template Pattern: Adding Any New Endpoint & Client Consumption in 3 Steps
+
+Because the architecture centralizes HTTP communication in [`RestApiService`](src/app/services/rest-api.service.ts), adding any new endpoint (for example, `GET /ionic_api/user_summary.php` to calculate a user's average mood and total movement minutes) requires only three concise steps:
+
+1. **Backend (`database/user_summary.php`):**
+   ```php
+   <?php
+   declare(strict_types=1);
+   header('Content-Type: application/json; charset=utf-8');
+   header('Access-Control-Allow-Origin: *');
+   header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Auth-Token');
+
+   $pdo = new PDO('mysql:host=127.0.0.1;port=3306;dbname=ionic_app;charset=utf8mb4', 'root', '');
+   $userId = max(1, (int) ($_GET['user_id'] ?? 1));
+   $stmt = $pdo->prepare(
+       'SELECT COUNT(*) AS total_checkins,
+               COALESCE(ROUND(AVG(mood), 1), 0) AS avg_mood,
+               COALESCE(SUM(movement_minutes), 0) AS total_movement_minutes
+        FROM wellness_checkins WHERE user_id = :uid'
+   );
+   $stmt->execute(['uid' => $userId]);
+   echo json_encode(['ok' => true, 'summary' => $stmt->fetch(PDO::FETCH_ASSOC)]);
+   ```
+2. **Service Method (`src/app/services/wellness.service.ts`):**
+   ```typescript
+   async getUserSummary(userId: number) {
+     await this.apiConfig.initialize();
+     return this.restApi.get<{ ok: boolean; summary: { total_checkins: number; avg_mood: number; total_movement_minutes: number } }>(
+       'user_summary.php',
+       { user_id: userId }
+     );
+   }
+   ```
+3. **Component Consumption (`Tab1Page` or `Tab2Page`):**
+   ```typescript
+   const result = await this.wellnessService.getUserSummary(user.id);
+   if (result.ok) {
+     this.summary = result.summary;
+   }
+   ```
+

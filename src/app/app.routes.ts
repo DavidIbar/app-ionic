@@ -1,10 +1,13 @@
 import { Routes } from '@angular/router';
+import { entryGuard } from './guards/entry.guard';
 
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'login',
     pathMatch: 'full',
+    canMatch: [entryGuard],
+    loadComponent: () =>
+      import('./login/login.page').then(m => m.LoginPage),
   },
   {
     path: 'login',
@@ -29,6 +32,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'login',
+    redirectTo: '',
   },
 ];

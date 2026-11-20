@@ -29,6 +29,20 @@ export class LoginPage implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.apiConfig.initialize();
     this.serverIp = this.apiConfig.getHost() || 'localhost';
+    await this.redirectIfAuthenticated();
+  }
+
+  async ionViewWillEnter(): Promise<void> {
+    await this.redirectIfAuthenticated();
+  }
+
+  private async redirectIfAuthenticated(): Promise<void> {
+    const user = this.authService.currentUser() ?? (await this.authService.restoreSession());
+    if (user) {
+      await this.router.navigateByUrl(user.role === 'ADMIN' ? '/tabs/admin' : '/tabs/tab1', {
+        replaceUrl: true,
+      });
+    }
   }
 
   get xamppEndpointPreview(): string {

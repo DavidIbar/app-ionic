@@ -1,0 +1,242 @@
+.sensores-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  color: #20322f;
+}
+
+.page-header {
+  margin-bottom: 16px;
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    font-weight: 700;
+    color: #427a68;
+  }
+
+  h1 {
+    font-size: 24px;
+    line-height: 1.2;
+    margin: 6px 0 8px;
+  }
+
+  .intro {
+    color: #5c6d68;
+    margin: 0 0 10px;
+  }
+
+  code {
+    background: #e7f0eb;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    color: #6d7e79;
+  }
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  ion-button[expand='block'] {
+    flex: 1;
+  }
+}
+
+.error {
+  background: #fde8e8;
+  color: #9b1c1c;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #dfe9e4;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 14px;
+  box-shadow: 0 2px 8px rgba(32, 50, 47, 0.05);
+
+  h2 {
+    font-size: 17px;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    small {
+      color: #6d7e79;
+      font-weight: 400;
+    }
+  }
+}
+
+.activity {
+  transition: background 0.3s;
+
+  &[data-level='rest'] { background: #eef7f2; }
+  &[data-level='soft'] { background: #fff8e1; }
+  &[data-level='active'] { background: #ffe9d6; }
+  &[data-level='intense'] { background: #ffdcdc; }
+
+  .activity-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    ion-icon { font-size: 34px; color: #427a68; }
+    small { display: block; color: #6d7e79; }
+    strong { font-size: 22px; }
+  }
+
+  .counters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 14px;
+
+    div {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    ion-icon { font-size: 20px; color: #427a68; }
+    strong { font-size: 20px; }
+    small { font-size: 11px; color: #6d7e79; }
+  }
+
+  .posture {
+    margin: 12px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+
+  > div {
+    background: #f4f8f6;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+  }
+
+  small { color: #6d7e79; font-size: 12px; }
+  strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+  span { font-variant-numeric: tabular-nums; }
+
+  .x { border-top: 3px solid #e4572e; }
+  .y { border-top: 3px solid #29a36a; }
+  .z { border-top: 3px solid #2e86de; }
+
+  &.small > div { padding: 6px; }
+}
+
+.hint {
+  font-size: 12px;
+  color: #6d7e79;
+  margin: 6px 0 12px;
+}
+
+.chart {
+  width: 100%;
+  height: 110px;
+  background: #f4f8f6;
+  border-radius: 10px;
+
+  polyline {
+    fill: none;
+    stroke: #427a68;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .g-line {
+    stroke: #b9cbc2;
+    stroke-dasharray: 4 4;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.orientation {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 14px;
+
+  .compass,
+  .level {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 3px solid #b9cbc2;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f4f8f6;
+  }
+
+  .needle {
+    position: absolute;
+    width: 6px;
+    height: 100px;
+    background: linear-gradient(#e4572e 50%, #9aa9a4 50%);
+    border-radius: 3px;
+    transition: transform 0.1s linear;
+  }
+
+  .heading {
+    position: absolute;
+    bottom: -24px;
+    font-weight: 700;
+  }
+
+  .level::before,
+  .level::after {
+    content: '';
+    position: absolute;
+    background: #b9cbc2;
+  }
+  .level::before { width: 1px; height: 100%; }
+  .level::after { height: 1px; width: 100%; }
+
+  .bubble {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #29a36a;
+    box-shadow: 0 0 0 4px rgba(41, 163, 106, 0.25);
+    transition: transform 0.1s linear;
+    z-index: 1;
+  }
+}
+
+.explain {
+  font-size: 14px;
+  line-height: 1.45;
+
+  ul { padding-left: 18px; margin: 0 0 8px; }
+  li { margin-bottom: 6px; }
+}

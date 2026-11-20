@@ -1,0 +1,126 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Pausa / Sensores</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <main class="sensores-page">
+    <header class="page-header">
+      <div class="eyebrow">SENSORES FÍSICOS · &#64;capacitor/motion</div>
+      <h1>Acelerómetro, giroscopio y orientación en tiempo real.</h1>
+      <p class="intro">
+        Mueve, inclina o sacude el teléfono. La app escucha los eventos <code>accel</code> y
+        <code>orientation</code> del dispositivo y los interpreta para tu pausa activa.
+      </p>
+      <div class="meta">
+        <span>Plataforma: <strong>{{ platform }}</strong></span>
+        <span>Eventos: <strong>{{ eventCount() }}</strong></span>
+        <span>Intervalo: <strong>{{ intervalMs() | number: '1.0-1' }} ms</strong></span>
+      </div>
+    </header>
+
+    <section class="controls">
+      @if (!running()) {
+        <ion-button expand="block" (click)="start()">
+          <ion-icon slot="start" name="play-outline"></ion-icon>
+          Iniciar sensores
+        </ion-button>
+      } @else {
+        <ion-button expand="block" color="danger" (click)="stop()">
+          <ion-icon slot="start" name="stop-outline"></ion-icon>
+          Detener sensores
+        </ion-button>
+      }
+      <ion-button fill="outline" (click)="reset()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </section>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <!-- Estado interpretado -->
+    <section class="card activity" [attr.data-level]="activity().level" aria-live="polite">
+      <div class="activity-main">
+        <ion-icon name="pulse-outline" aria-hidden="true"></ion-icon>
+        <div>
+          <small>Actividad detectada</small>
+          <strong>{{ activity().label }}</strong>
+        </div>
+      </div>
+      <div class="counters">
+        <div><ion-icon name="footsteps-outline"></ion-icon><strong>{{ steps() }}</strong><small>movimientos / pasos</small></div>
+        <div><ion-icon name="sync-outline"></ion-icon><strong>{{ shakes() }}</strong><small>sacudidas (vibra)</small></div>
+        <div><ion-icon name="speedometer-outline"></ion-icon><strong>{{ gForce() | number: '1.2-2' }} g</strong><small>fuerza G</small></div>
+      </div>
+      <p class="posture"><ion-icon name="phone-portrait-outline"></ion-icon> {{ posture() }}</p>
+    </section>
+
+    <!-- Acelerómetro -->
+    <section class="card">
+      <h2>Acelerómetro <small>(m/s²)</small></h2>
+      <div class="grid3">
+        <div class="axis x"><small>X</small><strong>{{ accelGravity().x | number: '1.2-2' }}</strong></div>
+        <div class="axis y"><small>Y</small><strong>{{ accelGravity().y | number: '1.2-2' }}</strong></div>
+        <div class="axis z"><small>Z</small><strong>{{ accelGravity().z | number: '1.2-2' }}</strong></div>
+      </div>
+      <p class="hint">Con gravedad · magnitud <strong>{{ magnitude() | number: '1.2-2' }}</strong> m/s² (≈ 9.81 en reposo)</p>
+      <div class="grid3 small">
+        <div><small>X lineal</small><span>{{ accelLinear().x | number: '1.2-2' }}</span></div>
+        <div><small>Y lineal</small><span>{{ accelLinear().y | number: '1.2-2' }}</span></div>
+        <div><small>Z lineal</small><span>{{ accelLinear().z | number: '1.2-2' }}</span></div>
+      </div>
+      <p class="hint">Sin gravedad · magnitud <strong>{{ linearMagnitude() | number: '1.2-2' }}</strong> m/s² (≈ 0 en reposo)</p>
+
+      <svg class="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Magnitud de aceleración en el tiempo">
+        <line x1="0" x2="300" [attr.y1]="100 - (9.81 / 25) * 100" [attr.y2]="100 - (9.81 / 25) * 100" class="g-line" />
+        <polyline [attr.points]="chartPoints()" />
+      </svg>
+      <p class="hint">Gráfica: magnitud de los últimos ~6 s (línea punteada = 1 g)</p>
+    </section>
+
+    <!-- Giroscopio -->
+    <section class="card">
+      <h2>Giroscopio · velocidad de rotación <small>(°/s)</small></h2>
+      <div class="grid3">
+        <div class="axis x"><small>α (eje Z)</small><strong>{{ rotationRate().alpha | number: '1.0-0' }}</strong></div>
+        <div class="axis y"><small>β (eje X)</small><strong>{{ rotationRate().beta | number: '1.0-0' }}</strong></div>
+        <div class="axis z"><small>γ (eje Y)</small><strong>{{ rotationRate().gamma | number: '1.0-0' }}</strong></div>
+      </div>
+    </section>
+
+    <!-- Orientación -->
+    <section class="card">
+      <h2>Orientación <small>(°)</small></h2>
+      <div class="orientation">
+        <div class="compass" aria-label="Brújula">
+          <div class="needle" [style.transform]="'rotate(' + (orientation().alpha) + 'deg)'"></div>
+          <span class="heading">{{ heading() }}</span>
+        </div>
+        <div class="level" aria-label="Nivel de burbuja">
+          <div class="bubble" [style.transform]="'translate(' + bubble().x + 'px,' + bubble().y + 'px)'"></div>
+        </div>
+      </div>
+      <div class="grid3">
+        <div><small>α brújula</small><strong>{{ orientation().alpha | number: '1.0-0' }}°</strong></div>
+        <div><small>β adelante/atrás</small><strong>{{ orientation().beta | number: '1.0-0' }}°</strong></div>
+        <div><small>γ izq/der</small><strong>{{ orientation().gamma | number: '1.0-0' }}°</strong></div>
+      </div>
+    </section>
+
+    <!-- Explicación -->
+    <section class="card explain">
+      <h2><ion-icon name="information-circle-outline"></ion-icon> ¿Qué información se obtiene?</h2>
+      <ul>
+        <li><strong>accelerationIncludingGravity (x, y, z):</strong> aceleración total en m/s² que mide el acelerómetro, incluida la gravedad. En reposo sobre la mesa Z ≈ 9.81. Sirve para saber cómo está colocado el teléfono.</li>
+        <li><strong>acceleration (x, y, z):</strong> aceleración lineal, es decir, sólo el movimiento que tú provocas (sin gravedad). La usamos para contar movimientos y detectar sacudidas.</li>
+        <li><strong>rotationRate (α, β, γ):</strong> velocidad de giro en grados/segundo medida por el giroscopio.</li>
+        <li><strong>interval:</strong> milisegundos entre muestras del sensor (≈ 16 ms ⇒ ~60 Hz).</li>
+        <li><strong>orientation (α, β, γ):</strong> ángulos absolutos del dispositivo: α 0–360° (giro como brújula), β −180–180° (inclinación adelante/atrás), γ −90–90° (inclinación izquierda/derecha).</li>
+      </ul>
+      <p>Ejes: X apunta a la derecha de la pantalla, Y hacia arriba de la pantalla y Z sale de la pantalla hacia ti.</p>
+    </section>
+  </main>
+</ion-content>

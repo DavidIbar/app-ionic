@@ -5,7 +5,9 @@ import {
   OnInit,
   inject,
 } from '@angular/core';
-import { LowerCasePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, LowerCasePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import {
   IonButton,
   IonContent,
@@ -17,18 +19,34 @@ import {
 import { ViewWillLeave } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  alertCircleOutline,
   bodyOutline,
+  cameraOutline,
   checkmarkCircleOutline,
+  compassOutline,
   eyeOutline,
+  flagOutline,
   leafOutline,
+  locationOutline,
+  mapOutline,
   pauseOutline,
   playOutline,
   refreshOutline,
   sparklesOutline,
   timeOutline,
+  trashOutline,
+  videocamOutline,
   volumeHighOutline,
   volumeMuteOutline,
 } from 'ionicons/icons';
+import {
+  ActiveBreakRecord,
+  BaseZone,
+  GeoErrorInfo,
+  GeoPermissionState,
+  GeolocationService,
+  PauseLocationContext,
+} from '../services/geolocation.service';
 
 export type ExerciseId = 'breathing' | 'stretching' | 'visual';
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'completed';
@@ -57,6 +75,9 @@ export interface ActiveBreakExercise {
   templateUrl: './pausas-activas.page.html',
   styleUrls: ['./pausas-activas.page.scss'],
   imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
     LowerCasePipe,
     IonHeader,
     IonToolbar,
@@ -68,6 +89,7 @@ export interface ActiveBreakExercise {
 })
 export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly geolocationService = inject(GeolocationService);
 
   public readonly exercises: ActiveBreakExercise[] = [
     {
@@ -163,6 +185,17 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
   public readonly ringRadius = 104;
   public readonly ringCircumference = 2 * Math.PI * this.ringRadius;
 
+  public geoPermission: GeoPermissionState = 'prompt';
+  public geoLoading = false;
+  public geoError: GeoErrorInfo | null = null;
+  public locationContext: PauseLocationContext | null = null;
+  public baseZone: BaseZone | null = null;
+  public baseZoneInput = 'Mi espacio habitual';
+  public breakHistory: ActiveBreakRecord[] = [];
+  public capturedMediaUrl: string | null = null;
+  public capturedMediaType: 'photo' | 'video' | null = null;
+  public mediaError: string | null = null;
+
   private timerId: ReturnType<typeof setInterval> | null = null;
   private audioContext: AudioContext | null = null;
   private lastStepIndex = 0;
@@ -174,15 +207,23 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
 
   constructor() {
     addIcons({
-      leafOutline,
+      alertCircleOutline,
       bodyOutline,
-      eyeOutline,
-      playOutline,
-      pauseOutline,
-      refreshOutline,
+      cameraOutline,
       checkmarkCircleOutline,
+      compassOutline,
+      eyeOutline,
+      flagOutline,
+      leafOutline,
+      locationOutline,
+      mapOutline,
+      pauseOutline,
+      playOutline,
+      refreshOutline,
       sparklesOutline,
       timeOutline,
+      trashOutline,
+      videocamOutline,
       volumeHighOutline,
       volumeMuteOutline,
     });
@@ -194,6 +235,7 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
       this.prefersReducedMotion = this.mediaQuery.matches;
       this.mediaQuery.addEventListener?.('change', this.mediaQueryListener);
     }
+    void this.initializeLocationContext();
   }
 
   public ionViewWillLeave(): void {
@@ -202,6 +244,7 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
 
   public ngOnDestroy(): void {
     this.clearTimer();
+    this.clearCapturedMedia();
     this.mediaQuery?.removeEventListener?.('change', this.mediaQueryListener);
   }
 
@@ -397,6 +440,7 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
         this.status = 'completed';
         this.playCue('complete');
         this.clearTimer();
+        void this.recordCompletedBreak();
       }
       this.changeDetector.markForCheck();
     }, 1000);
@@ -442,6 +486,166 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
       this.status = 'paused';
       this.changeDetector.markForCheck();
     }
+  }
+
+  public async requestAndFetchLocation(): Promise<void> {
+    this.geoLoading = true;
+    this.geoError = null;
+    this.changeDetector.markForCheck();
+
+    try {
+      const result = await this.geolocationService.getCurrentCoordinates();
+      this.geoPermission = await this.geolocationService.checkPermission();
+      if (result.coords) {
+        this.locationContext = this.geolocationService.evaluateLocationContext(
+          result.coords,
+          this.baseZone
+        );
+      } else if (result.error) {
+        this.geoError = result.error;
+      }
+    } finally {
+      this.geoLoading = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  public async saveCurrentAsBaseZone(): Promise<void> {
+    if (!this.locationContext) {
+      return;
+    }
+    const label = this.baseZoneInput.trim() || 'Mi espacio habitual';
+    const zone: BaseZone = {
+      label,
+      latitude: this.locationContext.coords.latitude,
+      longitude: this.locationContext.coords.longitude,
+      radiusMeters: 200,
+      savedAt: Date.now(),
+    };
+    await this.geolocationService.saveBaseZone(zone);
+    this.baseZone = zone;
+    this.locationContext = this.geolocationService.evaluateLocationContext(
+      this.locationContext.coords,
+      this.baseZone
+    );
+    this.changeDetector.markForCheck();
+  }
+
+  public async clearBaseZone(): Promise<void> {
+    await this.geolocationService.clearBaseZone();
+    this.baseZone = null;
+    if (this.locationContext) {
+      this.locationContext = this.geolocationService.evaluateLocationContext(
+        this.locationContext.coords,
+        null
+      );
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  public async capturePhoto(): Promise<void> {
+    this.mediaError = null;
+    try {
+      const photo = await Camera.getPhoto({
+        quality: 75,
+        allowEditing: false,
+        resultType: CameraResultType.DataUrl,
+        source: CameraSource.Camera,
+      });
+      if (photo.dataUrl) {
+        this.capturedMediaUrl = photo.dataUrl;
+        this.capturedMediaType = 'photo';
+      }
+    } catch (err) {
+      const message = (err as { message?: string } | null)?.message ?? '';
+      if (!message.toLowerCase().includes('cancel')) {
+        this.mediaError = 'No se pudo acceder a la cámara. Verifica los permisos del dispositivo.';
+      }
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  public onVideoSelected(event: Event): void {
+    this.mediaError = null;
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) {
+      return;
+    }
+    if (!file.type.startsWith('video/')) {
+      this.mediaError = 'El archivo seleccionado no es un video válido.';
+      this.changeDetector.markForCheck();
+      return;
+    }
+    if (this.capturedMediaUrl && this.capturedMediaUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(this.capturedMediaUrl);
+    }
+    this.capturedMediaUrl = URL.createObjectURL(file);
+    this.capturedMediaType = 'video';
+    if (input) {
+      input.value = '';
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  public clearCapturedMedia(): void {
+    if (this.capturedMediaUrl && this.capturedMediaUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(this.capturedMediaUrl);
+    }
+    this.capturedMediaUrl = null;
+    this.capturedMediaType = null;
+    this.mediaError = null;
+    this.changeDetector.markForCheck();
+  }
+
+  public formatDistance(meters: number | null): string {
+    return this.geolocationService.formatDistance(meters);
+  }
+
+  public get mapsUrl(): string | null {
+    if (!this.locationContext) {
+      return null;
+    }
+    return this.geolocationService.buildMapsUrl(
+      this.locationContext.coords.latitude,
+      this.locationContext.coords.longitude
+    );
+  }
+
+  private async initializeLocationContext(): Promise<void> {
+    try {
+      this.baseZone = await this.geolocationService.getBaseZone();
+      if (this.baseZone) {
+        this.baseZoneInput = this.baseZone.label;
+      }
+      this.breakHistory = await this.geolocationService.getBreakHistory();
+      this.geoPermission = await this.geolocationService.checkPermission();
+      if (this.geoPermission === 'granted') {
+        await this.requestAndFetchLocation();
+      }
+    } catch {
+      // No bloquear la pantalla de pausas activas si Preferences o Permissions fallan en entorno web/test
+    }
+    this.changeDetector.markForCheck();
+  }
+
+  private async recordCompletedBreak(): Promise<void> {
+    const record: ActiveBreakRecord = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      exerciseId: this.selectedExercise.id,
+      exerciseTitle: this.selectedExercise.title,
+      durationSeconds: this.totalSeconds,
+      completedAt: Date.now(),
+      location: this.locationContext,
+      mediaDataUrl: this.capturedMediaType === 'photo' ? this.capturedMediaUrl : null,
+      mediaType: this.capturedMediaType,
+    };
+    try {
+      this.breakHistory = await this.geolocationService.saveBreakRecord(record);
+    } catch {
+      this.breakHistory = [record, ...this.breakHistory].slice(0, 20);
+    }
+    this.changeDetector.markForCheck();
   }
 
   private clearTimer(): void {

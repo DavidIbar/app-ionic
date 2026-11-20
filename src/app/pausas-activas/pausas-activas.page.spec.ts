@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular';
 
 import { PausasActivasPage } from './pausas-activas.page';
+import { GeolocationService } from '../services/geolocation.service';
 
 describe('PausasActivasPage', () => {
   let component: PausasActivasPage;
@@ -95,5 +96,30 @@ describe('PausasActivasPage', () => {
 
     jasmine.clock().tick(5000);
     expect(component.remainingSeconds).toBe(58);
+  });
+
+  it('should evaluate base zone context using Haversine distance', () => {
+    const geoService = TestBed.inject(GeolocationService);
+    const baseZone = {
+      label: 'Oficina',
+      latitude: 19.432608,
+      longitude: -99.133209,
+      radiusMeters: 200,
+      savedAt: Date.now(),
+    };
+
+    const nearContext = geoService.evaluateLocationContext(
+      { latitude: 19.4327, longitude: -99.1333, accuracy: 12, timestamp: Date.now() },
+      baseZone
+    );
+    expect(nearContext.zoneStatus).toBe('in-base');
+    expect(nearContext.zoneLabel).toContain('Oficina');
+
+    const farContext = geoService.evaluateLocationContext(
+      { latitude: 19.442608, longitude: -99.133209, accuracy: 15, timestamp: Date.now() },
+      baseZone
+    );
+    expect(farContext.zoneStatus).toBe('outside-base');
+    expect(farContext.distanceMeters).toBeGreaterThan(200);
   });
 });
