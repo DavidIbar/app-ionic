@@ -6,7 +6,6 @@ const API_CONFIG_KEY = 'api_config';
 const LEGACY_API_HOST_KEY = 'api_host';
 export const STATIC_XAMPP_PORT = 80;
 export const STATIC_GRAPHQL_PORT = 4000;
-const DEFAULT_API_PORT = STATIC_XAMPP_PORT;
 const API_PATH = '/ionic_api';
 const GRAPHQL_PATH = '/graphql';
 
@@ -122,6 +121,11 @@ export class ApiConfigService {
   graphqlEndpoint(): string {
     const host = this.config.host || 'localhost';
     return `http://${host}:${STATIC_GRAPHQL_PORT}${GRAPHQL_PATH}`;
+  }
+
+  graphqlFallbackEndpoint(): string {
+    const host = this.config.host || 'localhost';
+    return `http://${host}:${STATIC_XAMPP_PORT}${API_PATH}/graphql.php`;
   }
 
   private isValidHost(host: string): boolean {

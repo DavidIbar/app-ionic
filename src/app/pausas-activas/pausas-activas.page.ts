@@ -47,6 +47,12 @@ import {
   GeolocationService,
   PauseLocationContext,
 } from '../services/geolocation.service';
+import {
+  ActivityLevel,
+  ContextRulesService,
+  ContextZoneStatus,
+} from '../services/context-rules.service';
+import { NetworkService } from '../services/network.service';
 
 export type ExerciseId = 'breathing' | 'stretching' | 'visual';
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'completed';
@@ -90,6 +96,8 @@ export interface ActiveBreakExercise {
 export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly geolocationService = inject(GeolocationService);
+  public readonly contextRules = inject(ContextRulesService);
+  public readonly networkService = inject(NetworkService);
 
   public readonly exercises: ActiveBreakExercise[] = [
     {
@@ -245,6 +253,10 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
   public ngOnDestroy(): void {
     this.clearTimer();
     this.clearCapturedMedia();
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      void this.audioContext.close().catch(() => undefined);
+    }
+    this.audioContext = null;
     this.mediaQuery?.removeEventListener?.('change', this.mediaQueryListener);
   }
 
@@ -457,7 +469,7 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
         this.audioContext = new AudioCtx();
       }
       if (this.audioContext.state === 'suspended') {
-        void this.audioContext.resume();
+        void this.audioContext.resume().catch(() => undefined);
       }
       const now = this.audioContext.currentTime;
       const osc = this.audioContext.createOscillator();
@@ -501,6 +513,7 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
           result.coords,
           this.baseZone
         );
+        this.contextRules.setZoneStatus(this.locationContext.zoneStatus);
       } else if (result.error) {
         this.geoError = result.error;
       }
@@ -528,6 +541,7 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
       this.locationContext.coords,
       this.baseZone
     );
+    this.contextRules.setZoneStatus(this.locationContext.zoneStatus);
     this.changeDetector.markForCheck();
   }
 
@@ -539,12 +553,36 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
         this.locationContext.coords,
         null
       );
+      this.contextRules.setZoneStatus(this.locationContext.zoneStatus);
+    } else {
+      this.contextRules.setZoneStatus('no-base');
     }
     this.changeDetector.markForCheck();
   }
 
+  public applyRecommendedExercise(): void {
+    const recommendedId = this.contextRules.behavior().recommendedExercise;
+    const match = this.exercises.find((e) => e.id === recommendedId);
+    if (match) {
+      this.selectExercise(match);
+    }
+  }
+
+  public setContextZoneSimulation(zone: ContextZoneStatus | null): void {
+    this.contextRules.setSimulatedZone(zone);
+  }
+
+  public setContextActivity(level: ActivityLevel): void {
+    this.contextRules.setActivityLevel(level);
+  }
+
   public async capturePhoto(): Promise<void> {
     this.mediaError = null;
+    if (!this.contextRules.behavior().cloudEvidenceEnabled) {
+      this.mediaError = `Evidencia multimedia deshabilitada por la regla activa (${this.contextRules.behavior().ruleId}: ahorro de datos o modo sin nube).`;
+      this.changeDetector.markForCheck();
+      return;
+    }
     try {
       const photo = await Camera.getPhoto({
         quality: 75,
@@ -568,6 +606,14 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
   public onVideoSelected(event: Event): void {
     this.mediaError = null;
     const input = event.target as HTMLInputElement | null;
+    if (!this.contextRules.behavior().cloudEvidenceEnabled) {
+      if (input) {
+        input.value = '';
+      }
+      this.mediaError = `Carga de video bloqueada por la regla activa (${this.contextRules.behavior().ruleId}: ahorro de datos o modo sin nube).`;
+      this.changeDetector.markForCheck();
+      return;
+    }
     const file = input?.files?.[0];
     if (!file) {
       return;
@@ -630,6 +676,8 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
   }
 
   private async recordCompletedBreak(): Promise<void> {
+    const behavior = this.contextRules.behavior();
+    const allowEvidence = behavior.cloudEvidenceEnabled;
     const record: ActiveBreakRecord = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       exerciseId: this.selectedExercise.id,
@@ -637,8 +685,10 @@ export class PausasActivasPage implements OnInit, OnDestroy, ViewWillLeave {
       durationSeconds: this.totalSeconds,
       completedAt: Date.now(),
       location: this.locationContext,
-      mediaDataUrl: this.capturedMediaType === 'photo' ? this.capturedMediaUrl : null,
-      mediaType: this.capturedMediaType,
+      mediaDataUrl: allowEvidence && this.capturedMediaType === 'photo' ? this.capturedMediaUrl : null,
+      mediaType: allowEvidence ? this.capturedMediaType : null,
+      appliedRuleId: behavior.ruleId,
+      syncMode: behavior.mode,
     };
     try {
       this.breakHistory = await this.geolocationService.saveBreakRecord(record);

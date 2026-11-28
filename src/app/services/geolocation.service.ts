@@ -51,6 +51,8 @@ export interface ActiveBreakRecord {
   location: PauseLocationContext | null;
   mediaDataUrl: string | null;
   mediaType: 'photo' | 'video' | null;
+  appliedRuleId?: string;
+  syncMode?: string;
 }
 
 const BASE_ZONE_KEY = 'pausa_base_zone_v1';

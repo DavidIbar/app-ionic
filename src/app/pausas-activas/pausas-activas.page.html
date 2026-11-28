@@ -18,6 +18,69 @@
       </div>
     </header>
 
+    <section class="context-rules-card" aria-label="Comportamiento adaptativo por contexto">
+      <div class="context-rules-header">
+        <div>
+          <span class="eyebrow">MOTOR DE REGLAS CONTEXTUALES</span>
+          <h2>Regla activa: {{ contextRules.behavior().ruleId }} · {{ contextRules.behavior().ruleName }}</h2>
+        </div>
+        <span class="rule-pill" [attr.data-mode]="contextRules.behavior().mode">
+          {{ contextRules.behavior().mode }}
+        </span>
+      </div>
+
+      <p class="context-summary">{{ contextRules.behavior().summary }}</p>
+
+      <div class="context-variables">
+        <div class="ctx-chip">
+          <strong>Zona:</strong>
+          <span>{{ contextRules.context().zoneStatus }}</span>
+        </div>
+        <div class="ctx-chip">
+          <strong>Internet:</strong>
+          <span>{{ contextRules.context().isOnline ? 'Conectado' : 'Sin conexión' }}</span>
+        </div>
+        <div class="ctx-chip">
+          <strong>Actividad:</strong>
+          <span>{{ contextRules.context().activityLevel === 'resting' ? 'En reposo' : 'En movimiento' }}</span>
+        </div>
+      </div>
+
+      <div class="context-capabilities">
+        <span [class.enabled]="contextRules.behavior().autoSyncEnabled">
+          Sync nube: {{ contextRules.behavior().autoSyncEnabled ? 'ON' : 'OFF' }}
+        </span>
+        <span [class.enabled]="contextRules.behavior().cloudEvidenceEnabled">
+          Evidencia multimedia: {{ contextRules.behavior().cloudEvidenceEnabled ? 'ON' : 'OFF' }}
+        </span>
+        <span [class.enabled]="contextRules.behavior().offlineQueueEnabled">
+          Cola offline: {{ contextRules.behavior().offlineQueueEnabled ? 'ON' : 'OFF' }}
+        </span>
+      </div>
+
+      <div class="context-actions">
+        <ion-button size="small" fill="solid" (click)="applyRecommendedExercise()">
+          Aplicar pausa sugerida ({{ contextRules.behavior().recommendedExercise }})
+        </ion-button>
+        <ion-button size="small" fill="outline" (click)="setContextZoneSimulation('in-base')">
+          Simular Zona Base
+        </ion-button>
+        <ion-button size="small" fill="outline" (click)="setContextZoneSimulation('outside-base')">
+          Simular Fuera de Zona
+        </ion-button>
+        <ion-button size="small" fill="outline" (click)="networkService.toggleSimulatedOffline()">
+          {{ networkService.isSimulatedOffline() ? 'Restaurar Internet' : 'Simular Offline' }}
+        </ion-button>
+        <ion-button
+          size="small"
+          fill="outline"
+          (click)="setContextActivity(contextRules.context().activityLevel === 'resting' ? 'moving' : 'resting')"
+        >
+          Cambiar actividad
+        </ion-button>
+      </div>
+    </section>
+
     <section class="exercise-selector" aria-label="Tipos de ejercicios de pausa activa">
       @for (exercise of exercises; track exercise.id) {
         <button
@@ -330,12 +393,20 @@
         </p>
 
         <div class="media-actions">
-          <button type="button" class="control-btn primary-btn" (click)="capturePhoto()">
+          <button
+            type="button"
+            class="control-btn primary-btn"
+            [disabled]="!contextRules.behavior().cloudEvidenceEnabled"
+            (click)="capturePhoto()"
+          >
             <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
             <span>Tomar foto</span>
           </button>
 
-          <label class="control-btn secondary-btn video-upload-label">
+          <label
+            class="control-btn secondary-btn video-upload-label"
+            [class.disabled-label]="!contextRules.behavior().cloudEvidenceEnabled"
+          >
             <ion-icon name="videocam-outline" aria-hidden="true"></ion-icon>
             <span>Grabar video</span>
             <input
@@ -343,10 +414,16 @@
               accept="video/*"
               capture="environment"
               hidden
+              [disabled]="!contextRules.behavior().cloudEvidenceEnabled"
               (change)="onVideoSelected($event)"
             />
           </label>
         </div>
+        @if (!contextRules.behavior().cloudEvidenceEnabled) {
+          <small class="step-duration">
+            Captura pesada desactivada por regla {{ contextRules.behavior().ruleId }} ({{ contextRules.behavior().mode }}).
+          </small>
+        }
 
         @if (mediaError) {
           <div class="geo-error-banner" role="alert">
@@ -419,7 +496,12 @@
             <article class="history-card">
               <div class="history-main">
                 <strong>{{ item.exerciseTitle }}</strong>
-                <small>{{ item.completedAt | date : 'dd/MM/yyyy HH:mm' }} · {{ item.durationSeconds }}s</small>
+                <small>
+                  {{ item.completedAt | date : 'dd/MM/yyyy HH:mm' }} · {{ item.durationSeconds }}s
+                  @if (item.appliedRuleId) {
+                    · Regla {{ item.appliedRuleId }} ({{ item.syncMode }})
+                  }
+                </small>
                 @if (item.location) {
                   <p class="history-coords">
                     {{ item.location.coords.latitude | number : '1.5-5' }},

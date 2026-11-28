@@ -46,6 +46,7 @@ export class WellnessService {
   private readonly storageReady: Promise<Storage>;
   readonly isOnline = this.networkService.isOnline;
   readonly isUsingCachedHistory = signal(false);
+  private syncPromise: Promise<void> | null = null;
 
   constructor() {
     this.storageReady = this.storage.create();
@@ -100,12 +101,24 @@ export class WellnessService {
   }
 
   async syncPendingCheckins(): Promise<void> {
+    if (this.syncPromise) {
+      return this.syncPromise;
+    }
+
+    this.syncPromise = this.performPendingSync().finally(() => {
+      this.syncPromise = null;
+    });
+    return this.syncPromise;
+  }
+
+  private async performPendingSync(): Promise<void> {
     const queue = await this.getPendingQueue();
     if (queue.length === 0) return;
 
     this.networkService.setSyncState('syncing');
 
-    const remainingQueue: Checkin[] = [];
+    const syncedLocalIds = new Set<number>();
+    const failedIds = new Map<number, Checkin>();
     await this.apiConfig.initialize();
     const { value: token } = await Preferences.get({ key: 'auth_token' });
 
@@ -117,19 +130,32 @@ export class WellnessService {
         if (response.ok && response.id) {
           const storage = await this.storageReady;
           const updated: Checkin = { ...checkin, id: response.id, _synced: true };
-          if (checkin.id) {
+          if (checkin.id !== undefined) {
+            syncedLocalIds.add(checkin.id);
             await storage.remove(String(checkin.id));
             await this.removeFromCachedHistory(checkin.user_id, checkin.id);
           }
           await storage.set(String(response.id), updated);
           await this.upsertInCachedHistory(updated.user_id, updated);
-        } else {
-          remainingQueue.push(checkin);
+        } else if (checkin.id !== undefined) {
+          failedIds.set(checkin.id, checkin);
         }
       } catch {
-        remainingQueue.push(checkin);
+        if (checkin.id !== undefined) {
+          failedIds.set(checkin.id, checkin);
+        }
       }
     }
+
+    // Re-read current queue so items added mid-flight are preserved
+    const latestQueue = await this.getPendingQueue();
+    const mergedMap = new Map<number, Checkin>(failedIds);
+    for (const item of latestQueue) {
+      if (item.id !== undefined && !syncedLocalIds.has(item.id)) {
+        mergedMap.set(item.id, item);
+      }
+    }
+    const remainingQueue = Array.from(mergedMap.values());
 
     await Preferences.set({
       key: PENDING_QUEUE_KEY,

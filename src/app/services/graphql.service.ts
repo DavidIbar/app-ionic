@@ -142,25 +142,13 @@ export class GraphqlService {
       };
     } catch (primaryError) {
       try {
-        // Fallback para esquema básico de GraphQL sin filtros extendidos en totalUsers
-        const fallbackQuery = `
-          query GetPaginatedUsersFallback($limit: Int!, $offset: Int!, $search: String) {
-            totalUsers
-            users(limit: $limit, offset: $offset, search: $search) {
-              id
-              name
-              email
-              role
-              is_active
-              created_at
-            }
-          }
-        `;
+        // Fallback automático a XAMPP PHP GraphQL (puerto 80) si Node/Apollo (puerto 4000) no responde
+        const fallbackEndpoint = this.apiConfig.graphqlFallbackEndpoint();
         const data = await this.executeQuery<{ totalUsers: number; users: GraphqlUser[] }>(
-          'GraphQL: Usuarios paginados',
-          endpoint,
-          fallbackQuery,
-          { limit: params.limit, offset: params.offset, search },
+          'GraphQL (Fallback PHP): Usuarios paginados',
+          fallbackEndpoint,
+          query,
+          variables,
         );
         const users = data.users ?? [];
         const totalUsers = data.totalUsers ?? 0;
@@ -169,7 +157,7 @@ export class GraphqlService {
         return {
           totalUsers,
           users,
-          endpoint,
+          endpoint: fallbackEndpoint,
           responseTimeMs: Math.round(performance.now() - startTime),
           fromCache: false,
         };
@@ -259,32 +247,12 @@ export class GraphqlService {
       };
     } catch (primaryError) {
       try {
-        const fallbackQuery = `
-          query GetPaginatedCheckinsFallback($limit: Int!, $offset: Int!, $energy: String) {
-            totalCheckins
-            checkins(limit: $limit, offset: $offset, energy: $energy) {
-              id
-              user_id
-              name
-              email
-              age
-              role
-              energy
-              slept_well
-              mood
-              stress_level
-              movement_minutes
-              focus_level
-              note
-              created_at
-            }
-          }
-        `;
+        const fallbackEndpoint = this.apiConfig.graphqlFallbackEndpoint();
         const data = await this.executeQuery<{ totalCheckins: number; checkins: GraphqlCheckin[] }>(
-          'GraphQL: Check-ins paginados',
-          endpoint,
-          fallbackQuery,
-          { limit: params.limit, offset: params.offset, energy },
+          'GraphQL (Fallback PHP): Check-ins paginados',
+          fallbackEndpoint,
+          query,
+          variables,
         );
         const checkins = data.checkins ?? [];
         const totalCheckins = data.totalCheckins ?? 0;
@@ -293,7 +261,7 @@ export class GraphqlService {
         return {
           totalCheckins,
           checkins,
-          endpoint,
+          endpoint: fallbackEndpoint,
           responseTimeMs: Math.round(performance.now() - startTime),
           fromCache: false,
         };

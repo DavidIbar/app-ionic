@@ -1,8 +1,9 @@
-import { Component, OnDestroy, computed, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { Motion, AccelListenerEvent, RotationRate } from '@capacitor/motion';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { ContextRulesService } from '../services/context-rules.service';
 import {
   IonButton,
   IonContent,
@@ -30,6 +31,10 @@ interface Vector3 {
   x: number;
   y: number;
   z: number;
+}
+
+interface DeviceMotionEventWithPermission {
+  requestPermission?: () => Promise<'granted' | 'denied'>;
 }
 
 /**
@@ -122,7 +127,10 @@ export class SensoresPage implements OnDestroy, ViewWillLeave {
   });
 
   // ----- Internos -----
+  private readonly contextRules = inject(ContextRulesService);
   private handles: PluginListenerHandle[] = [];
+  private isStarting = false;
+  private noEventsTimer: ReturnType<typeof setTimeout> | null = null;
   private lastUiUpdate = 0;
   private aboveStepThreshold = false;
   private lastStepAt = 0;
@@ -138,12 +146,16 @@ export class SensoresPage implements OnDestroy, ViewWillLeave {
   }
 
   async start(): Promise<void> {
+    if (this.running() || this.isStarting) {
+      return;
+    }
+    this.isStarting = true;
     this.error.set(null);
     try {
       // iOS 13+ exige pedir permiso explícito, y debe hacerse tras un gesto del usuario (este botón).
-      const DME = (window as any).DeviceMotionEvent;
-      if (DME && typeof DME.requestPermission === 'function') {
-        const state = await DME.requestPermission();
+      const dme = (window as Window & { DeviceMotionEvent?: DeviceMotionEventWithPermission }).DeviceMotionEvent;
+      if (dme && typeof dme.requestPermission === 'function') {
+        const state = await dme.requestPermission();
         if (state !== 'granted') {
           this.error.set('Permiso de sensores de movimiento denegado.');
           return;
@@ -159,20 +171,30 @@ export class SensoresPage implements OnDestroy, ViewWillLeave {
       this.running.set(true);
 
       // Si a los 2 s no llegó ningún evento, el hardware no está disponible (p. ej. PC de escritorio).
-      setTimeout(() => {
+      if (this.noEventsTimer !== null) {
+        clearTimeout(this.noEventsTimer);
+      }
+      this.noEventsTimer = setTimeout(() => {
         if (this.running() && this.eventCount() === 0) {
           this.error.set('No se reciben eventos. Prueba en un teléfono real (en PC no hay acelerómetro) o usa DevTools > Sensors.');
         }
       }, 2000);
     } catch (err) {
       this.error.set('No se pudo iniciar el sensor: ' + (err as Error).message);
+    } finally {
+      this.isStarting = false;
     }
   }
 
   async stop(): Promise<void> {
+    if (this.noEventsTimer !== null) {
+      clearTimeout(this.noEventsTimer);
+      this.noEventsTimer = null;
+    }
     await Promise.all(this.handles.map((h) => h.remove()));
     this.handles = [];
     this.running.set(false);
+    this.contextRules.setActivityLevel('resting');
   }
 
   reset(): void {
@@ -233,8 +255,10 @@ export class SensoresPage implements OnDestroy, ViewWillLeave {
 
     if (this.pendingAccel) {
       const e = this.pendingAccel;
+      const linearVec = this.safe(e.acceleration);
       this.accelGravity.set(this.safe(e.accelerationIncludingGravity));
-      this.accelLinear.set(this.safe(e.acceleration));
+      this.accelLinear.set(linearVec);
+      this.contextRules.setActivityLevel(this.norm(linearVec) >= 0.6 ? 'moving' : 'resting');
       this.rotationRate.set({
         alpha: e.rotationRate?.alpha ?? 0,
         beta: e.rotationRate?.beta ?? 0,

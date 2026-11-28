@@ -56,7 +56,7 @@ export class AuthService {
     try {
       await this.apiConfig.initialize();
       const endpoint = this.apiConfig.endpoint('login.php');
-      this.apiStatus.start('Inicio de sesión', 'POST', endpoint, { email, password });
+      this.apiStatus.start('Inicio de sesión', 'POST', endpoint, { email, password: '[REDACTED]' });
 
       if (!this.networkService.isOnline()) {
         const offlineUser = await this.tryOfflineLogin(email);

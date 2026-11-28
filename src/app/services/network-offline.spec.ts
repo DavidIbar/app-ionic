@@ -124,10 +124,11 @@ describe('Estrategia Sin Conexión y Caché (NetworkService + WellnessService)',
 
     restApiSpy.post.and.resolveTo({ ok: true, id: 501 });
 
-    // Reconectar y ejecutar sincronización
+    // Reconectar y ejecutar sincronización concurrente para validar exclusión mutua
     networkService.setSimulatedOffline(false);
     await wellnessService.syncPendingCheckins();
 
+    expect(restApiSpy.post).toHaveBeenCalledTimes(1);
     expect(restApiSpy.post).toHaveBeenCalledWith(
       'save_checkin.php',
       jasmine.objectContaining({ note: 'Sincronización al reconectar' }),
@@ -138,5 +139,33 @@ describe('Estrategia Sin Conexión y Caché (NetworkService + WellnessService)',
     const syncedRecord = await wellnessService.getCheckinById(501);
     expect(syncedRecord).not.toBeNull();
     expect(syncedRecord?._synced).toBeTrue();
+  });
+
+  it('4. Evita envíos HTTP duplicados si syncPendingCheckins se dispara dos veces simultáneamente', async () => {
+    networkService.setSimulatedOffline(true);
+    await wellnessService.createCheckin({
+      user_id: 7,
+      name: 'Estudiante Offline',
+      email: 'offline@ejemplo.com',
+      age: 21,
+      role: 'USER',
+      energy: 'low',
+      slept_well: true,
+      mood: 2,
+      stress_level: 4,
+      movement_minutes: 10,
+      focus_level: 2,
+      note: 'Prueba concurrencia',
+      study_performance: null,
+    });
+
+    restApiSpy.post.and.resolveTo({ ok: true, id: 777 });
+
+    await Promise.all([
+      wellnessService.syncPendingCheckins(),
+      wellnessService.syncPendingCheckins(),
+    ]);
+    expect(restApiSpy.post).toHaveBeenCalledTimes(1);
+    expect(networkService.pendingCount()).toBe(0);
   });
 });

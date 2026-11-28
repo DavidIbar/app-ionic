@@ -122,4 +122,14 @@ describe('PausasActivasPage', () => {
     expect(farContext.zoneStatus).toBe('outside-base');
     expect(farContext.distanceMeters).toBeGreaterThan(200);
   });
+
+  it('should block heavy multimedia capture when ContextRulesService disables cloudEvidenceEnabled (R3/R4)', () => {
+    component.setContextZoneSimulation('outside-base');
+    expect(component.contextRules.behavior().ruleId).toBe('R3');
+    expect(component.contextRules.behavior().cloudEvidenceEnabled).toBeFalse();
+
+    void component.capturePhoto();
+    expect(component.capturedMediaUrl).toBeNull();
+    expect(component.mediaError).toContain('R3');
+  });
 });

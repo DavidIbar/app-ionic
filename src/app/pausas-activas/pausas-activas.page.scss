@@ -97,7 +97,7 @@ h2 { margin: 4px 0 6px; font-size: clamp(20px, 3vw, 24px); }
 .primary-btn { background: var(--brand); color: #fff; }
 .pause-btn { background: var(--sage); color: #fff; }
 .secondary-btn { background: #f4f8f5; border-color: var(--line); color: var(--ink); }
-.control-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.control-btn:disabled, .disabled-label { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
 
 .steps-section, .history-section { margin-top: 20px; }
 .history-section, .context-card {
@@ -175,3 +175,18 @@ h3 { margin: 0; font-size: 15px; }
   .completion-banner, .section-heading { flex-direction: column; align-items: flex-start; }
   .control-btn { flex: 1; }
 }
+
+.context-rules-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+.context-rules-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.context-rules-header h2 { margin: 4px 0 0; font-size: 17px; }
+.rule-pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: #e8f0fe; color: #1d4ed8; }
+.context-summary { margin: 8px 0 10px; font-size: 14px; color: var(--muted); }
+.context-variables, .context-capabilities, .context-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ctx-chip, .context-capabilities span { font-size: 12px; padding: 4px 10px; border-radius: 8px; background: #eef3f0; }
+.context-capabilities span.enabled { background: #d1fae5; color: #047857; font-weight: 600; }

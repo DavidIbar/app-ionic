@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonButton,
@@ -46,7 +46,7 @@ import { ProfilePhotoService } from '../services/profile-photo.service';
     IonToolbar,
   ],
 })
-export class PerfilPage implements OnInit {
+export class PerfilPage implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly photoService = inject(ProfilePhotoService);
   private readonly router = inject(Router);
