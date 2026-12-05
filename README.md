@@ -1,347 +1,241 @@
-# Aplicación móvil Ionic
+# Pausa v3.0.0 — Context-Aware Ionic App
 
-Base general para el desarrollo de una aplicación móvil multiplataforma. El proyecto combina una interfaz construida con Angular e Ionic, ejecución nativa mediante Capacitor y un backend sencillo en PHP conectado a MySQL.
+Aplicación móvil multiplataforma de bienestar diario, pausas activas guiadas y monitoreo consciente del contexto, desarrollada con **Ionic 9 + Angular 22 (Standalone) + TypeScript 6 + Capacitor 8.5**, respaldada por una arquitectura cliente-servidor con **API REST en PHP 8 (PDO)**, **GraphQL en Node/Apollo** (con *failover* a PHP) y base de datos **MySQL (`ionic_app`)**.
 
-## Objetivo de la aplicación
+- **Alumno:** David Ibarra Meza
+- **Materia:** Programación Móvil II — Universidad Politécnica de Durango
+- **Docente:** Fued Majul Ramírez
+- **Versión:** `3.0.0` (`versionCode: 3`, `versionName: "3.0.0"`)
+- **Repositorio Git:** <https://github.com/DavidIbar/app-ionic.git>
 
-Construir una aplicación móvil que permita a los usuarios autenticarse y acceder a las funcionalidades principales de la aplicación desde Android, iOS o navegador, manteniendo una sola base de código.
+---
 
-En esta base se implementan:
+## 1. Matriz de Cumplimiento — Entrega Final v3.0
 
-- Pantalla de inicio de sesión con correo y contraseña.
-- Validación de credenciales contra un backend PHP.
-- Consulta de usuarios activos almacenados en MySQL.
-- Persistencia local de la sesión mediante Capacitor Preferences.
-- Rutas protegidas para el contenido principal de la aplicación.
-- Perfil personal editable desde la pantalla de bienestar.
-- Check-in diario de bienestar relacionado con el usuario autenticado.
-- Historial personal de energía, sueño, ánimo, estrés, movimiento, enfoque y estudio.
-- Dashboard administrativo con usuarios, estadísticas y registros globales.
-- Perspectiva con gráficas de los últimos 7, 14 o 30 días.
-- Historial remoto con caché local para uso sin conexión.
-- Tab 2 dedicada al historial personal de registros.
-- Un check-in nuevo por usuario y por día calendario en la zona `America/Mexico_City`.
+| # | Requisito | Implementación en Pausa v3.0.0 |
+|---|---|---|
+| 1 | **Ionic + Angular + TypeScript** | `@ionic/angular@9.0.0`, `@angular/core@22.0.4` (Standalone + Signals), `typescript@6.0.0`. |
+| 2 | **Navegación** | `src/app/app.routes.ts`, `src/app/tabs/tabs.routes.ts` y guards (`auth.guard`, `admin.guard`, `user.guard`, `entry.guard`). |
+| 3 | **Persistencia local** | Dual: `@ionic/storage-angular` (check-ins y cola offline) + `@capacitor/preferences` (sesión, caché de historial, host dinámico y páginas GraphQL). |
+| 4 | **CRUD** | `WellnessService` (`POST save_checkin.php`, `GET checkin_history.php`, `PUT/PATCH update_checkin.php`, `DELETE delete_checkin.php`) en `Tab 1` y `Tab 2`. |
+| 5 | **Arquitectura Cliente-Servidor** | Frontend Ionic/Capacitor ↔ API REST PHP 8 PDO + Servidor GraphQL ↔ MySQL. |
+| 6 | **API REST** | Endpoints autenticados con token HMAC-SHA256 en `api/` (`login.php`, `register.php`, `save_checkin.php`, `checkin_history.php`, `update_checkin.php`, `delete_checkin.php`, `update_profile.php`, `admin_dashboard.php`). |
+| 7 | **Base de datos remota** | MySQL `ionic_app` (`users`, `wellness_checkins`, `study_performance` y tablas de catálogo/dataset). |
+| 8 | **Trabajo offline** | `NetworkService` (detección real + modo offline simulado) + caché local inmediata + cola de operaciones pendientes. |
+| 9 | **Recuperación de conexión** | Reintento automático `syncPendingCheckins()` al reconectar, protegido con mutex `syncPromise` para evitar duplicados (`FIX-01`). |
+| 10 | **Multimedia** | Síntesis de audio terapéutico con Web Audio API (`432 / 528 / 660 Hz`), captura de foto/video de evidencia en `pausas-activas`, y foto de perfil con inspección de metadatos EXIF (`@capacitor/camera` + `exifr`). |
+| 11 | **Geolocalización** | `@capacitor/geolocation` + `GeolocationService` con cálculo de distancia Haversine para Zona Base de 200 m. |
+| 12 | **Al menos un sensor** | `@capacitor/motion` (acelerómetro, giroscopio, brújula, nivel de burbuja, detección de pasos con histéresis y sacudidas) + `@capacitor/haptics` en `/tabs/sensores`. |
+| 13 | **Comportamiento dependiente del contexto** | `ContextRulesService` (reglas `R1`–`R4` con Signals) integrando zona GPS + conectividad + nivel de actividad en vivo de los sensores. |
+| 14 | **Manejo de permisos** | Solicitud y validación explícita para GPS, Cámara y `DeviceMotionEvent.requestPermission()` (iOS 13+), con degradación elegante si se deniegan. |
+| 15 | **Manejo de errores** | `ApiStatusService`, interceptación HTTP nativa (`CapacitorHttp`), respaldos locales ante fallos de red, failover GraphQL puerto `4000` → `:80/ionic_api/graphql.php` y limpieza segura de `AudioContext`. |
+| 16 | **Repositorio Git con historial** | Historial completo de evolución desde Unidad I (septiembre) hasta Unidad III (noviembre/diciembre) en `main`. |
+| 17 | **APK instalable** | `Pausa_v3.0_final.apk` / `Pausa_v3.0_preliminary_debug.apk` (18.03 MB, Android debug instalable). |
+| 18 | **Video demostrativo** | Video demostrativo de ejecución, arquitectura, sensores/contexto, offline y defensa de auditoría IA. |
+| 19 | **README técnico** | Este documento (`README.md`). |
+| 20 | **Diagrama de arquitectura** | Sección 2 de este README (Mermaid). |
+| 21 | **Evidencias de pruebas** | Sección 7 de este README y [`FINAL_INTEGRATION_AND_AI_AUDIT_V3.md`](FINAL_INTEGRATION_AND_AI_AUDIT_V3.md). |
+| 22 | **Bitácora de desarrollo impulsado por IA** | Sección 8 de este README y bitácoras detalladas por unidad. |
 
-## Tecnologías
+---
 
-- [Angular 22](https://angular.dev/)
-- [Ionic 9](https://ionicframework.com/)
-- [Capacitor 8](https://capacitorjs.com/)
-- `@ionic/storage-angular` para persistencia local de los check-ins.
-- TypeScript
-- PHP 8 o superior con PDO
-- MySQL 8 o compatible
-- Axios para las peticiones HTTP
+## 2. Diagrama de Arquitectura
 
-## Arquitectura general
+### 2.1 Arquitectura General del Sistema (Cliente-Servidor + Contexto + Offline)
 
-```text
-Aplicación Ionic/Angular
-        |
-        | POST /login.php
-        v
-Backend PHP + PDO
-        |
-        v
-Base de datos MySQL: ionic_app
+```mermaid
+flowchart TB
+    subgraph CLIENT["Cliente Móvil — Pausa v3.0.0 (Ionic 9 + Angular 22 + Capacitor 8.5)"]
+        direction TB
+        UI["Vistas Standalone\n/login, /register, /origen-datos\n/tabs/tab1..3, /tabs/pausas-activas\n/tabs/sensores, /tabs/graphql, /tabs/perfil, /tabs/admin"]
+
+        subgraph CTX["Motor Context-Aware & Hardware"]
+            GEO["GeolocationService\n@capacitor/geolocation (Haversine 200m)"]
+            MOT["SensoresPage\n@capacitor/motion + @capacitor/haptics"]
+            NET["NetworkService\nOnline / Offline real y simulado"]
+            RULES["ContextRulesService\nSignals + evaluateRules() (R1–R4)"]
+            MEDIA["Multimedia\nWeb Audio API + @capacitor/camera + exifr"]
+        end
+
+        subgraph SERVICES["Servicios de Datos y Red"]
+            AUTH["AuthService\nToken HMAC-SHA256 + ApiConfigService"]
+            WELL["WellnessService\nCRUD + Cola Offline + syncPromise Mutex"]
+            GQLC["GraphqlService\nPaginación + Failover :4000 → :80"]
+            HTTP["RestApiService + Axios Native Adapter\nCapacitorHttp / ApiStatusService"]
+        end
+
+        subgraph LOCAL["Persistencia Local"]
+            ISTOR["Ionic Storage\nCheck-ins + Cola pendiente"]
+            PREFS["Capacitor Preferences\nSesión, caché historial, host LAN, caché GraphQL"]
+        end
+    end
+
+    subgraph SERVER["Capa de Servidor (LAN / Localhost)"]
+        PHP["Backend PHP 8 + PDO (Puerto 80)\n/ionic_api/*.php (REST + graphql.php failover)"]
+        NODE["Servidor GraphQL Node + Apollo (Puerto 4000)\nserver.js (+5,000 registros paginados)"]
+    end
+
+    DB[("MySQL 8 — ionic_app\nusers, wellness_checkins,\nstudy_performance, dataset")]
+
+    UI --> AUTH & WELL & GQLC & RULES & MEDIA & MOT
+    GEO --> RULES
+    NET --> RULES & WELL
+    MOT -- "activityLevel (resting/moving)" --> RULES
+    RULES -- "R1–R4 (sync, evidencia, pausa sugerida)" --> UI
+
+    AUTH & WELL --> HTTP
+    WELL <--> ISTOR & PREFS
+    AUTH & GQLC <--> PREFS
+
+    HTTP -- "REST JSON + Bearer/X-Auth-Token" --> PHP
+    GQLC -- "GraphQL Query (Primario :4000)" --> NODE
+    GQLC -. "Failover automático (:80)" .-> PHP
+
+    PHP --> DB
+    NODE --> DB
 ```
 
-El flujo de datos del módulo de bienestar es:
+### 2.2 Flujo de Decisión del Motor de Reglas de Contexto (`R1`–`R4`)
 
-```text
-Tab 1: usuario completa el check-in
-  |
-  | WellnessService.createCheckin()
-  v
-El API confirma la persistencia y la aplicación conserva una copia local
-  |
-  +--> POST /save_checkin.php crea el registro en MySQL
-  |
-  +--> PUT/PATCH /update_checkin.php actualiza el registro autenticado
-  |
-  +--> DELETE /delete_checkin.php elimina el registro autenticado
+```mermaid
+flowchart TD
+    A["Evaluar Contexto (zoneStatus, isOnline, activityLevel)"] --> B{"zoneStatus === 'in-base'?"}
+    B -- "Sí" --> C{"isOnline === true?"}
+    C -- "Sí" --> R1["R1: Modo Completo en Zona Base\nSync nube: ON | Evidencia multimedia: ON | Cola offline: OFF\nPausa: stretching (reposo) / breathing (movimiento)"]
+    C -- "No" --> R2["R2: Modo Offline en Zona Base\nSync nube: OFF | Evidencia multimedia: OFF | Cola offline: ON\nPausa: breathing (100% local)"]
 
-Tab 3: muestra primero Preferences, si existe
-  |
-  | axios GET /checkin_history.php?user_id=...
-  v
-PHP devuelve el historial del usuario
-  |
-  +--> actualiza la caché local
-  +--> dibuja las gráficas personales
+    B -- "No" --> D{"zoneStatus === 'outside-base' && isOnline === true?"}
+    D -- "Sí" --> R3["R3: Modo Movilidad (Ahorro de Datos)\nSync ligera: ON | Evidencia multimedia: OFF | Cola offline: OFF\nPausa: visual (movimiento) / breathing (reposo)"]
+    D -- "No" --> R4["R4: Modo Autónomo Local (Fallback)\nSync nube: OFF | Evidencia multimedia: OFF | Cola offline: ON\nPausa: visual (sin dependencias externas)"]
 ```
 
-El frontend se encuentra en `src/`. El backend y el script de creación de la base de datos se encuentran en `database/`:
+---
 
-- `database/login.php`: endpoint HTTP para iniciar sesión.
-- `database/save_checkin.php`: endpoint disponible para guardar un check-in en MySQL.
-- `database/checkin_history.php`: devuelve el historial de un usuario con filtros de fecha.
-- `database/update_checkin.php`: actualiza check-ins mediante PUT completo o PATCH parcial.
-- `database/delete_checkin.php`: elimina un check-in autenticado del usuario actual.
-- `database/admin_dashboard.php`: devuelve usuarios, estadísticas y registros para ADMIN.
-- `database/login.sql`: crea la base de datos, la tabla `users` y un usuario de prueba.
-- `src/app/services/auth.service.ts`: consume el endpoint y conserva la sesión local.
-- `src/app/services/wellness.service.ts`: gestiona el CRUD remoto con Axios y mantiene una caché local para el historial.
-- `src/app/guards/auth.guard.ts`: controla el acceso a las rutas autenticadas.
-- `src/app/login/`: pantalla de inicio de sesión.
-- `src/app/tab1/`: formulario del check-in diario.
-- `src/app/tab2/`: historial personal de check-ins y rendimiento de estudio.
-- `src/app/tab3/`: vista Perspectiva con las métricas personales.
+## 3. Módulos Integrados en v3.0.0
 
-## Base de datos MySQL
+| Módulo / Ruta | Archivos Principales | Funcionalidades Clave |
+|---|---|---|
+| **Autenticación y Host Dinámico** (`/login`, `/register`, `/origen-datos`) | `login/`, `register/`, `data-source/`, `auth.service.ts`, `api-config.service.ts` | Login/registro contra PHP/MySQL con token HMAC-SHA256, recuperación de sesión offline y configuración en vivo de la IP LAN del servidor. |
+| **Check-in Diario (CRUD)** (`/tabs/tab1`) | `tab1/`, `wellness.service.ts`, `rest-api.service.ts`, `axios-native-adapter.ts` | Registro diario (1 por día calendario en `America/Mexico_City`), edición (`PUT/PATCH`), eliminación (`DELETE`) y respaldo local automático. |
+| **Historial y Sincronización Offline** (`/tabs/tab2`) | `tab2/`, `network.service.ts`, `network-status.component.ts` | Historial personal, indicador de conectividad, simulador offline y sincronización automática con mutex al recuperar conexión. |
+| **Perspectiva Analítica** (`/tabs/tab3`) | `tab3/` | Gráficas SVG interactivas con **D3.js** (7, 14 y 30 días) de energía, sueño, ánimo y rendimiento de estudio, con respaldo offline (`Copia local`). |
+| **Pausas Activas Context-Aware** (`/tabs/pausas-activas`) | `pausas-activas/`, `geolocation.service.ts`, `context-rules.service.ts` | Temporizador circular SVG, audio sintetizado (Web Audio API 432/528/660 Hz), Zona Base GPS de 200 m (Haversine), captura de foto/video controlada por reglas `R1`–`R4`. |
+| **Sensores Físicos y Háptica** (`/tabs/sensores`) | `sensores/` | Lectura en tiempo real con `@capacitor/motion` (acelerómetro, giroscopio, brújula, nivel de burbuja, pasos con histéresis, sacudidas con `@capacitor/haptics`) sincronizada con `ContextRulesService.activityLevel`. |
+| **Paginador GraphQL** (`/tabs/graphql`) | `graphql-paginator/`, `graphql.service.ts`, `server.js`, `api/graphql.php` | Búsqueda y paginación sobre +5,000 registros en puerto `4000`, con *failover* automático a `graphql.php` (puerto `80`) y caché offline por página. |
+| **Perfil EXIF y Panel Admin** (`/tabs/perfil`, `/tabs/admin`) | `perfil/`, `admin/`, `profile-photo.service.ts`, `admin.service.ts` | Foto de perfil con `@capacitor/camera`, extracción de metadatos EXIF (`exifr`), edición remota de perfil y dashboard global de KPIs para rol `ADMIN`. |
 
-La base de datos se llama `ionic_app` y contiene la tabla `users` con los siguientes campos:
+---
 
-| Campo | Descripción |
-| --- | --- |
-| `id` | Identificador único autoincremental. |
-| `name` | Nombre del usuario. |
-| `email` | Correo único usado para iniciar sesión. |
-| `password_hash` | Contraseña almacenada como hash seguro. |
-| `is_active` | Indica si el usuario puede iniciar sesión. |
-| `created_at` | Fecha de creación. |
-| `updated_at` | Fecha de última actualización. |
+## 4. Base de Datos y Endpoints
 
-El mismo script crea las tablas del módulo de bienestar.
+### Tablas Principales (`ionic_app` en MySQL)
+- **`users`**: `id`, `name`, `email`, `password_hash`, `role`, `is_active`, `created_at`, `updated_at`.
+- **`wellness_checkins`**: `id`, `user_id`, `name`, `email`, `age`, `role`, `energy`, `slept_well`, `mood`, `stress_level`, `movement_minutes`, `focus_level`, `note`, `created_at`.
+- **`study_performance`**: `id`, `checkin_id`, `user_id`, `score`, `recorded_at`.
 
-### `wellness_checkins`
+### Endpoints REST (`api/` en Apache/PHP 8)
+| Método | Endpoint | Propósito |
+|---|---|---|
+| `POST` | `/ionic_api/login.php` | Autenticación y emisión de token HMAC-SHA256. |
+| `POST` | `/ionic_api/register.php` | Registro de nuevos usuarios. |
+| `POST` | `/ionic_api/save_checkin.php` | Crear check-in diario autenticado. |
+| `GET` | `/ionic_api/checkin_history.php` | Consultar historial filtrado por fechas (`from`, `to`). |
+| `PUT` / `PATCH` | `/ionic_api/update_checkin.php` | Actualizar check-in completo o parcial. |
+| `DELETE` | `/ionic_api/delete_checkin.php` | Eliminar check-in del usuario autenticado. |
+| `POST` | `/ionic_api/update_profile.php` | Actualizar datos del perfil del usuario. |
+| `GET` | `/ionic_api/admin_dashboard.php` | Métricas globales y gestión para administradores. |
+| `POST` | `:4000/graphql` (failover `:80/ionic_api/graphql.php`) | Consultas paginadas sobre +5,000 registros. |
 
-Guarda un registro diario asociado a `users.id`:
+> Para la especificación completa de payloads y códigos HTTP, consulta [`ENDPOINTS_AND_AI_LOGBOOK_V2.md`](ENDPOINTS_AND_AI_LOGBOOK_V2.md).
 
-| Campo | Descripción |
-| --- | --- |
-| `id` | Identificador del check-in. |
-| `user_id` | Usuario propietario del registro. |
-| `name`, `email` | Datos copiados del usuario al momento del registro. |
-| `age`, `role` | Edad opcional y ocupación principal. |
-| `energy` | `high`, `medium` o `low`. |
-| `slept_well` | `1` si durmió bien, `0` en caso contrario. |
-| `mood` | Ánimo de 1 a 5. |
-| `stress_level` | Carga o estrés de 1 a 5. |
-| `movement_minutes` | Minutos aproximados de movimiento. |
-| `focus_level` | Enfoque esperado de 1 a 5. |
-| `note` | Nota libre opcional. |
-| `created_at` | Fecha y hora de registro. |
+---
 
-### `study_performance`
+## 5. Trabajo Offline y Recuperación de Conexión
 
-Separa el rendimiento de estudio del bienestar general. Es opcional y se relaciona con el check-in mediante `checkin_id`.
+1. **Lectura inmediata desde caché local:** `Tab 2`, `Tab 3` y `GraphQL` muestran primero los datos persistidos en `Ionic Storage` / `Preferences` y los actualizan al recibir respuesta del servidor.
+2. **Cola offline de escritura:** Cuando `NetworkService` detecta pérdida de red (o se activa el modo offline simulado), `WellnessService.createCheckin()` guarda el registro localmente y lo encola como pendiente.
+3. **Recuperación segura (Mutex):** Al restablecerse la conexión, `syncPendingCheckins()` ejecuta la sincronización en serie protegida por `syncPromise` (`FIX-01`), evitando envíos duplicados y fusionando elementos nuevos que lleguen durante el sincronizado.
 
-| Campo | Descripción |
-| --- | --- |
-| `id` | Identificador del rendimiento. |
-| `checkin_id` | Check-in al que pertenece. |
-| `user_id` | Usuario propietario. |
-| `score` | Rendimiento de 1 a 5. |
-| `recorded_at` | Fecha y hora del registro. |
+---
 
-### Crear la base de datos
+## 6. Manejo de Permisos y Errores
 
-1. Inicia MySQL mediante XAMPP, Laragon, Docker o tu instalación local.
-2. Ejecuta el archivo `database/login.sql` desde phpMyAdmin o desde la consola:
+- **Permisos nativos y web:**
+  - **Geolocalización (`@capacitor/geolocation`):** Solicitud de permisos de ubicación con mensaje claro y modo degradado (`no-base` → Regla `R4`) si se deniega o no hay señal GPS.
+  - **Cámara (`@capacitor/camera`):** Verificación de permisos antes de capturar foto de perfil o evidencia en pausas activas.
+  - **Sensores (`@capacitor/motion`):** Manejo explícito de `DeviceMotionEvent.requestPermission()` en iOS 13+ y prevención de listeners duplicados en Android/Web (`FIX-04`), liberando recursos en `stop()`, `ionViewWillLeave()` y `ngOnDestroy()`.
+- **Manejo de errores:**
+  - Consola de estado `ApiStatusService` (con contraseñas censuradas `[REDACTED]`, `FIX-05`).
+  - Fallbacks automáticos a caché local ante timeouts o errores HTTP.
+  - Failover transparente de GraphQL del puerto `4000` al puerto `80` (`FIX-06`).
+  - Cierre seguro de `AudioContext` y manejo de promesas rechazadas en Web Audio API (`FIX-07`).
 
+---
+
+## 7. Evidencias de Pruebas
+
+| Tipo de Prueba | Comando Ejecutado | Resultado |
+|---|---|---|
+| **Análisis estático (Lint)** | `npm run lint` | ✅ `All files pass linting` (0 errores, 0 advertencias) |
+| **Pruebas unitarias e integración** | `npx ng test --watch=false --browsers=ChromeHeadless` | ✅ **26 / 26 SUCCESS** en 11 suites (`context-rules`, `network-offline`, `pausas-activas`, `sensores`, `tab1`, `tab2`, `tab3`, `login`, `tabs`, `app`, `explore-container`) |
+| **Compilación de producción** | `npm run build` | ✅ Bundle generado en `www/` sin errores ni advertencias |
+| **Empaquetado nativo Android** | `npx cap sync android` + `gradlew assembleDebug` | ✅ `BUILD SUCCESSFUL` — APK generada (`18.03 MB`) y probada en dispositivo físico Android 12 (`M2004J19C`) |
+
+---
+
+## 8. Bitácora de Desarrollo Impulsado por IA
+
+El desarrollo del proyecto incorporó IA de forma iterativa y auditada desde la Unidad I hasta la Unidad III:
+
+### Evolución por Etapas
+1. **Unidad I (v1.0 — Septiembre):** Base Ionic/Angular, login PHP/MySQL, guards de rutas, primer formulario de check-in y persistencia inicial.
+2. **Unidad II (v2.0 — Octubre/Noviembre):** CRUD REST completo, cola offline con `Ionic Storage`, gráficas D3.js, servidor GraphQL con +5,000 registros y módulo de perfil con metadatos EXIF.
+3. **Unidad III (v3.0 — Noviembre/Diciembre):** Pausas activas con Web Audio API y geolocalización Haversine, sensores físicos (`@capacitor/motion` + `@capacitor/haptics`), motor de reglas de contexto (`R1`–`R4`), integración final y auditoría técnica de código generado por IA.
+
+### Verificación de Código Generado por IA (Errores Detectados y Corregidos)
+Durante la auditoría técnica de v3.0 se detectaron y corrigieron **8 hallazgos** (documentados en detalle en [`FINAL_INTEGRATION_AND_AI_AUDIT_V3.md`](FINAL_INTEGRATION_AND_AI_AUDIT_V3.md)), entre los que destacan:
+- **`ERR-01` (Crítico — IA):** *Race condition* en `syncPendingCheckins()` que enviaba `POST` duplicados al reconectar → corregido con mutex `syncPromise` y re-fusión de cola.
+- **`ERR-02` (Alto — IA):** `cloudEvidenceEnabled` solo mostraba badges visuales sin bloquear realmente la captura/subida en `R2`/`R3`/`R4` → corregido con guards en TypeScript y `[disabled]` en HTML.
+- **`ERR-03` (Alto — Integración):** `SensoresPage` no actualizaba `ContextRulesService.activityLevel` → conectado en `flushUi()` y reiniciado en `stop()`.
+- **`ERR-05` (Alto — IA):** `auth.service.ts` registraba la contraseña en texto plano en `ApiStatusService` → censurado a `[REDACTED]`.
+- **`ERR-06` (Medio — IA):** El failover de GraphQL reintentaba el mismo puerto `4000` caído en lugar de `:80/ionic_api/graphql.php` → corregido con `graphqlFallbackEndpoint()`.
+
+### Documentación Detallada de Bitácoras en el Repositorio
+- [`FINAL_INTEGRATION_AND_AI_AUDIT_V3.md`](FINAL_INTEGRATION_AND_AI_AUDIT_V3.md) — Integración final v3.0, pruebas y tabla completa `ERR-01` a `ERR-08`.
+- [`TAREA_REGLAS_CONTEXTO.md`](TAREA_REGLAS_CONTEXTO.md) / [`CONTEXT_RULES_ASSIGNMENT.md`](CONTEXT_RULES_ASSIGNMENT.md) — Diseño de reglas `R1`–`R4`, diagrama y apoyo de IA.
+- [`PROMPT_Y_VALIDACION_SENSORES.md`](PROMPT_Y_VALIDACION_SENSORES.md) / [`TAREA_SENSORES.md`](TAREA_SENSORES.md) — Prompt de investigación de `@capacitor/motion` y validación en dispositivo físico.
+- [`ENDPOINTS_AND_AI_LOGBOOK_V2.md`](ENDPOINTS_AND_AI_LOGBOOK_V2.md) — Documentación de endpoints y bitácora de IA v2.0.
+
+---
+
+## 9. Instalación, Ejecución y Compilación Android
+
+### Requisitos
+- Node.js (`^22.22.3`, `^24.15.0` o `>=26.0.0`) y npm
+- XAMPP / Apache + PHP 8 + MySQL 8
+- Android Studio / SDK (opcional, para compilar APK)
+
+### Levantar Backend y Base de Datos
+1. Importa `database/login.sql` en MySQL (`ionic_app`).
+2. Coloca la carpeta `api/` en `C:\xampp\htdocs\ionic_api\` e inicia Apache y MySQL.
+3. (Opcional para GraphQL puerto `4000`) Desde la raíz del proyecto (`C:\Moviles II`), ejecuta:
+   ```bash
+   node server.js
+   ```
+
+### Ejecutar la App Web
 ```bash
-mysql -u root -p < database/login.sql
-```
-
-3. Si tu instalación usa otros datos de conexión, actualiza las constantes de conexión en `database/login.php`, `database/save_checkin.php` y `database/checkin_history.php`.
-
-El script incluye un usuario de prueba:
-
-```text
-Correo: usuario@ejemplo.com
-Contraseña: Cambiar123!
-```
-
-Estas credenciales son únicamente para desarrollo. Antes de publicar la aplicación, cambia la contraseña y no dejes credenciales de prueba en producción.
-
-## Configurar el backend PHP
-
-Coloca la carpeta `database/` dentro del directorio público de tu servidor PHP. Con Apache en XAMPP, una configuración posible es:
-
-```text
-C:\xampp\htdocs\ionic_api\login.php
-```
-
-La URL debe coincidir con la constante `LOGIN_URL` de `src/app/services/auth.service.ts`:
-
-```typescript
-const LOGIN_URL = 'http://localhost/ionic_api/login.php';
-```
-
-El historial remoto usa esta URL, definida en `src/app/services/wellness.service.ts`:
-
-```typescript
-const HISTORY_URL = 'http://localhost/ionic_api/checkin_history.php';
-```
-
-Por tanto, la carpeta pública debe contener como mínimo:
-
-```text
-C:\xampp\htdocs\ionic_api\
-├── login.php
-├── save_checkin.php
-└── checkin_history.php
-```
-
-Para probar desde un dispositivo físico, `localhost` debe reemplazarse por la dirección IP local del equipo donde corre Apache. El dispositivo y el equipo deben estar conectados a la misma red.
-
-El endpoint acepta una petición `POST` con este cuerpo JSON:
-
-```json
-{
-  "email": "usuario@ejemplo.com",
-  "password": "Cambiar123!"
-}
-```
-
-Una respuesta exitosa tiene esta forma:
-
-```json
-{
-  "ok": true,
-  "message": "Inicio de sesión correcto.",
-  "user": {
-    "id": 1,
-    "name": "Usuario de prueba",
-    "email": "usuario@ejemplo.com"
-  }
-}
-```
-
-### Guardar un check-in en el backend
-
-`save_checkin.php` recibe `POST` con JSON y un token en `Authorization` o `X-Auth-Token`. El backend obtiene el usuario desde el token y la tabla `users`; no confía en `user_id` ni en `email` enviados por el cliente.
-
-```json
-{
-  "age": 20,
-  "role": "student",
-  "energy": "high",
-  "slept_well": true,
-  "mood": 4,
-  "stress_level": 2,
-  "movement_minutes": 30,
-  "focus_level": 4,
-  "note": "Me siento listo para estudiar.",
-  "study_performance": 4
-}
-```
-
-`study_performance` puede ser `null` u omitirse. Las escalas de ánimo, estrés, enfoque y rendimiento aceptan valores de 1 a 5.
-
-Respuesta exitosa:
-
-```json
-{
-  "ok": true,
-  "message": "Check-in guardado.",
-  "id": 12
-}
-```
-
-### Leer el historial
-
-`checkin_history.php` recibe `GET` con filtros opcionales `from` y `to` en formato `YYYY-MM-DD`, además del token de autenticación:
-
-```text
-GET /checkin_history.php?from=2026-09-01&to=2026-09-15
-```
-
-Devuelve un arreglo `history` ordenado por fecha ascendente. Cada elemento incluye `study_performance` como número o `null`.
-
-## Caché local de check-ins
-
-El servicio `WellnessService` usa Ionic Storage como caché y guarda cada registro con su `id` numérico como clave. El almacenamiento se inicializa desde `src/main.ts` mediante `IonicStorageModule.forRoot()`.
-
-Métodos disponibles:
-
-| Método | Función |
-| --- | --- |
-| `createCheckin(checkin)` | Intenta guardar en PHP/MySQL y conserva una copia local. |
-| `getAllCheckins()` | Lee todos los registros cuyas claves son numéricas. |
-| `getCheckinById(id)` | Lee un registro específico o devuelve `null`. |
-| `updateCheckin(checkin)` | Actualiza un registro existente que tenga `id`. |
-| `deleteCheckin(id)` | Elimina un registro local por id. |
-
-La fuente remota es MySQL (`ionic_app`). Todas las operaciones CRUD (`Create`, `Read`, `Update`, `Delete`) están conectadas al backend PHP REST y cuentan con respaldo local y cola de sincronización offline (`syncPendingCheckins()`). Consulta [`ENDPOINTS_AND_AI_LOGBOOK_V2.md`](ENDPOINTS_AND_AI_LOGBOOK_V2.md) para la documentación oficial de endpoints y bitácora de IA (en inglés) de la Versión 2.0.
-
-## Flujo dentro de Angular
-
-### 1. Inicio de sesión
-
-1. `LoginPage` llama a `AuthService.login()`.
-2. `AuthService` envía correo y contraseña a `login.php`.
-3. PHP busca el usuario activo y verifica `password_hash` con `password_verify()`.
-4. Angular guarda `{ id, name, email }` en `currentUser` y en Capacitor Preferences.
-5. El guard impide entrar a las pestañas si no existe una sesión.
-
-### 2. Tab 1: check-in diario
-
-1. Tab 1 restaura la sesión y toma el usuario autenticado.
-2. El formulario permite registrar energía, sueño, ánimo, estrés, movimiento y enfoque.
-3. El rendimiento de estudio es opcional porque puede registrarse después de una sesión.
-4. `WellnessService.createCheckin()` envía el check-in al endpoint protegido y conserva una copia local.
-5. La lista se actualiza y el historial remoto queda disponible para Tab 2 y Tab 3.
-6. `editSurvey()` y `deleteSurvey()` conectan los botones de Tab 1 con `updateCheckin()` y `deleteCheckin()`.
-
-### 3. Tab 3: Perspectiva
-
-1. Tab 2 y Tab 3 intentan mostrar inmediatamente la última copia guardada.
-2. Solicita al servidor el rango activo, inicialmente 14 días.
-3. Cuando llega la respuesta, reemplaza la copia local y actualiza la caché.
-4. Si falla la red, conserva los datos locales disponibles y muestra el estado `Copia local`.
-5. El selector permite cambiar a 7, 14 o 30 días.
-
-Las vistas representan:
-
-- **Energía diaria:** convierte alta, media y baja a valores 5, 3 y 1.
-- **Sueño y energía:** compara energía con un indicador de sueño de 1 o 3.
-- **Rendimiento de estudio:** usa únicamente los registros opcionales de estudio.
-- **Distribución de energía:** cuenta días con energía alta, media y baja.
-- **Bienestar del periodo:** promedia energía, sueño y ánimo y lo expresa como porcentaje.
-
-Para el CRUD mostrado en Tab 1, Ionic Storage es la fuente inmediata de datos. `Preferences` sigue utilizándose para conservar la caché del historial remoto que consume Tab 3.
-
-## Instalación y ejecución
-
-Requisitos: Node.js compatible con Angular 22 (`^22.22.3`, `^24.15.0` o `>=26.0.0`) y npm.
-
-```bash
+cd app
 npm install
 npm start
 ```
+Disponible en `http://localhost:4200`.
 
-La aplicación quedará disponible normalmente en `http://localhost:4200`.
-
-Comandos útiles:
-
+### Comandos de Verificación y Compilación Android
 ```bash
-npm run build    # Genera la compilación de producción
-npm test         # Ejecuta las pruebas unitarias
-npm run lint     # Ejecuta ESLint
+npm run lint                                       # ESLint
+npx ng test --watch=false --browsers=ChromeHeadless # Suite Karma/Jasmine (26 tests)
+npm run build                                      # Build producción en www/
+npx cap sync android                               # Sincronizar con Android
+cd android && .\gradlew.bat assembleDebug          # Generar APK debug
 ```
-
-## Ejecución en Android o iOS
-
-Después de compilar la aplicación web, sincroniza Capacitor y abre el proyecto nativo:
-
-```bash
-npm run build
-npx cap sync
-npx cap open android
-```
-
-Para iOS, usa `npx cap open ios` en macOS con Xcode instalado.
-
-## Próximos módulos
-
-Esta base queda preparada para agregar los módulos funcionales del proyecto, por ejemplo:
-
-- Perfil y administración de usuarios.
-- Registro y recuperación de contraseña.
-- Integración de nuevos servicios PHP y endpoints.
-- Persistencia de fotografías y otros datos asociados al usuario.
-- Notificaciones y funcionalidades específicas de Android/iOS.
-
-Cada nuevo módulo debe mantener separadas la vista Ionic, la lógica de servicios y la comunicación con el backend.
